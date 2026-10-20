@@ -42,16 +42,26 @@ model: sonnet
 | `schema/4a.pattern-first-agenda.md` | `schema/4a.pattern-first-agenda.md` | 第一议题表态范式 |
 | `schema/4b.pattern-people-forum.md` | `schema/4b.pattern-people-forum.md` | 人民论坛评论范式 |
 | `schema/4c.pattern-立项申请书.md` | `schema/4c.pattern-立项申请书.md` | 立项申请书范式（A/B两表制+匿名规则） |
+| `schema/4d.pattern-报告撰写.md` | `schema/4d.pattern-报告撰写.md` | 报告撰写范式（部门主体+三段收口） |
+| `schema/4e.pattern-书稿撰写.md` | `schema/4e.pattern-书稿撰写.md` | 书稿撰写范式（框架构思→文风修订） |
+| `schema/4f.pattern-形势研判.md` | `schema/4f.pattern-形势研判.md` | 形势研判范式（事实底座+事实判断分离） |
+| `schema/4g.pattern-媒体推文.md` | `schema/4g.pattern-媒体推文.md` | 媒体推文范式（两板块+五骨架+公开稿边界，脱敏导出） |
 | `schema/5.persona-guide.md` | `schema/5.persona-guide.md` | 人物画像建模标准 |
 | `schema/6.lint-guide.md` | `schema/6.lint-guide.md` | 健康检查规范（五层体系） |
-| `.claude/skills/chinese-official-drafting/`（整目录） | `claude/skills/chinese-official-drafting/` | 中文公文起草 skill（自研方法论） |
+| `schema/7.acceptance-cases.md` | `schema/7.acceptance-cases.md` | 回归验收样例集 |
+| `.claude/skills/chinese-official-drafting/`（**部分导出**，见 Step 3-C-1） | `claude/skills/chinese-official-drafting/` | 中文公文起草 skill（自研方法论；其中 LG 借鉴部分**不导出**） |
 | `.claude/skills/literature-abstraction/`（整目录） | `claude/skills/literature-abstraction/` | 文献抽象提炼 skill（自研方法论） |
 | `.claude/skills/proofread-chinese/`（整目录） | `claude/skills/proofread-chinese/` | 中文审校 skill（自研方法论） |
 | `.claude/skills/seek-truth/`（整目录） | `claude/skills/seek-truth/` | 真实严谨 skill（自研方法论） |
+| `.claude/skills/persona-evolution/`（整目录） | `claude/skills/persona-evolution/` | 画像演进 skill（自研方法论，姓名脱敏后导出） |
+| `.claude/skills/vault-compact/`（整目录） | `claude/skills/vault-compact/` | 知识压缩 skill（自研方法论） |
 
 > 目录型导出：带"（整目录）"的 skills 行为 `cp -R` 镜像，非单文件。Anthropic 官方/第三方 skill
 > （`docx`/`pdf`/`defuddle`/`excalidraw-diagram`/`mermaid-visualizer`/`obsidian-canvas-creator`）授权禁止
 > 公开再分发，**即使 vault 内已安装也不得导出**（见 Step 3-C）。
+>
+> ⚠ `chinese-official-drafting` 虽是自研方法论 skill，但已吸收第三方项目 **lieflat-gongwen** 的成果，
+> 位于 `claude/skills/` 的 skill 一律**不整目录 `cp -R`**，须按 **Step 3-C-1** 剔除 LG 承载内容后再导出。
 
 **CRITICAL**: 必须实际 Read 每个源文件，记录其最后一轮更新的内容要点。
 
@@ -99,8 +109,36 @@ model: sonnet
 
 ### Step 3-C：skills 目录导出
 
-- 仅导出**自研方法论 skill**（4 个）：`chinese-official-drafting`、`literature-abstraction`、`proofread-chinese`、`seek-truth`，整目录 `cp -R` 至 `claude/skills/<name>/`。
+- 仅导出**自研 skill**（8 个）：`chinese-official-drafting`、`literature-abstraction`、`proofread-chinese`、`seek-truth`、`persona-evolution`、`vault-compact`、`docx-gongwen-formatter`、`framework-sync`。前 6 个整目录 `cp -R` 至 `claude/skills/<name>/`；后 2 个为单文件 skill（仅 `SKILL.md`）。
+- **不导出**与个人库强绑定的技能：`gongzhonghao-tuiwen`（作者个人写作 DNA 与内部篇目语料）、`qlnu-news-archive`（特定机构新闻归档与内部人员名册）。
 - **禁止导出** Anthropic 官方/第三方 skill：`docx`/`pdf`（含 Proprietary LICENSE.txt，明文禁止 extract/reproduce/distribute）、`defuddle`/`excalidraw-diagram`/`mermaid-visualizer`/`obsidian-canvas-creator`（Claude 环境内置工具，同受服务条款约束）。
+
+#### Step 3-C-1：`chinese-official-drafting` 例外——LG 借鉴部分不导出 `HARD LIMIT`
+
+> **缘由**：该 skill 于 2026-09-16 吸收了第三方开源项目 **lieflat-gongwen** 的语料统计成果（基于 102 万字真实公文的全量参数 + 结构自检脚本）。LG 许可为 **PolyForm Noncommercial 1.0.0**，仅限个人非商业使用且**不得二次分发**；本框架仓库（`whou17/llm-wiki-framework`）是公开仓库，导出即构成分发。因此该 skill **禁止整目录 `cp -R`**，须按下表剔除 LG 承载内容后再写入。
+
+| 路径 | 导出动作 |
+|------|---------|
+| `参数卡.md` | **整个文件不导出**（全文为 LG 语料统计参数） |
+| `scripts/check_params.py` | **整个文件不导出**（LG 结构自检脚本） |
+| `scripts/` 目录 | 若目录内仅含上述脚本，则整个目录不导出 |
+| `SKILL.md` | **截断导出**：删除 `## 🚨 文种结构硬约束（吸收自 lieflat-gongwen 的可量化验收）` 一节**及其后全部内容**（该节起至文件末尾，约 171-276 行），仅导出该节之前的章节 |
+
+**SKILL.md 截断边界**：以二级标题 `## 🚨 文种结构硬约束` 为起点，删至文件末尾。被删子节包括「文种判族路由（前置）」「结构性硬约束」「文种写法要点」「标题字数」「收尾」「自检工作流」「与本 skill 既有"用户风格偏好"的关系」「占位符体系」。截断后若正文仍有指向 `参数卡.md` 或 `scripts/check_params.py` 的交叉引用，一并删除或改写为泛指表述。
+
+**导出后自检**（写完后、push 前立即运行）：
+
+```bash
+cd llm-wiki-framework/
+test -e claude/skills/chinese-official-drafting/参数卡.md \
+  && echo "⚠ 参数卡.md 被导出，违反 LG 许可" || echo "✅ 参数卡未导出"
+test -e claude/skills/chinese-official-drafting/scripts/check_params.py \
+  && echo "⚠ check_params.py 被导出，违反 LG 许可" || echo "✅ 自检脚本未导出"
+grep -rn "lieflat\|LG 参数\|参数卡\|check_params\|文种结构硬约束" claude/skills/chinese-official-drafting/ \
+  && echo "⚠ 残留 LG 引用，须清理后再 push" || echo "✅ 无 LG 残留"
+```
+
+命中任一 `⚠` 即**禁止 push**，回本步骤修正后复查。
 
 ---
 
@@ -175,6 +213,21 @@ grep -rn "<具名内部人物1>\|<具名内部人物2>" --include="*.md" claude/
 
 命中即**禁止 push**，必须先回 Step 3-B 补脱敏并复查。
 
+**第三方许可闸门（push 前必查）**:
+
+检查导出树中是否混入 LG（lieflat-gongwen，PolyForm Noncommercial 1.0.0）的内容：
+
+```bash
+cd llm-wiki-framework/
+ls claude/skills/chinese-official-drafting/ 2>/dev/null
+grep -rln "lieflat\|参数卡\|check_params\|文种结构硬约束" claude/skills/ 2>/dev/null \
+  | grep -v "framework-sync/SKILL.md" | grep -v "agents/framework-sync.md" \
+  && echo "⚠ 导出树含 LG 内容，禁止 push，回 Step 3-C-1 剔除" \
+  || echo "✅ 无 LG 残留（framework-sync 自身说明性提及已排除）"
+```
+
+命中即**禁止 push**，必须先回 Step 3-C-1 剔除后复查。
+
 ```bash
 git commit -m "框架同步: <一句话总结本次变更>"
 git push origin main
@@ -191,3 +244,4 @@ git push origin main
 - ❌ 导出包含敏感信息的内容（如具体学校数据、人员姓名）
 - ❌ 导出内部人物画像（书记/校长等**姓名与画像内容**，公共文档仅角色指代）
 - ❌ 导出 Anthropic 官方/第三方 skill（docx/pdf 含 Proprietary LICENSE；defuddle/excalidraw-diagram/mermaid-visualizer/obsidian-canvas-creator 亦不外发）
+- ❌ 导出 LG（lieflat-gongwen）借鉴内容：`参数卡.md`、`scripts/check_params.py`、`SKILL.md` 的「文种结构硬约束」章节及其后全部内容——PolyForm Noncommercial 1.0.0 禁止二次分发（见 Step 3-C-1）

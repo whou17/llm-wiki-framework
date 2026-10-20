@@ -39,6 +39,8 @@ flowchart TD
         POLICY["policy-organize.py<br/>制度梳理脚本"]
         DOCX["docx-formatter.py<br/>公文格式管道"]
         DOCXV["docx-validate.sh<br/>导出验证脚本"]
+        SPEC["check-spec-sync.py<br/>规范一致性校验"]
+        ACC["run-acceptance-cases.sh<br/>回归验收跑分"]
     end
 
     subgraph Agents["🤖 Agent 层 (claude/agents/)"]
@@ -51,6 +53,8 @@ flowchart TD
         SK_LIT["literature-abstraction<br/>文献抽象提炼"]
         SK_PRF["proofread-chinese<br/>中文审校"]
         SK_TRUTH["seek-truth<br/>真实严谨守则"]
+        SK_PERS["persona-evolution<br/>画像演进"]
+        SK_COMP["vault-compact<br/>知识压缩"]
     end
 
     subgraph Schema["📐 规范层 (schema/)"]
@@ -60,14 +64,15 @@ flowchart TD
         S3["3.learning-methods.md<br/>学习方法论"]
         S4["4.domain-extension-example.md<br/>领域扩展模板"]
         S5["4.writing-guide.md<br/>写作总指引"]
-        S6["4a/4b/4c.pattern-*.md<br/>写作范式"]
+        S6["4a-4g.pattern-*.md<br/>写作范式（七体裁）"]
         S7["5.persona-guide.md<br/>人物画像建模"]
         S8["6.lint-guide.md<br/>健康检查规范"]
+        S9["7.acceptance-cases.md<br/>回归验收样例集"]
     end
 
     subgraph Pipeline["⚙️ 工作流"]
         K_IN["Knowledge-IN<br/>6步摄入流水线"]
-        K_OUT["Knowledge-OUT<br/>4步知识检索"]
+        K_OUT["Knowledge-OUT<br/>检索三通道 4a/4b/4c"]
         K_LINT["Knowledge-LINT<br/>五层健康检查 L0-L4"]
         K_CMP["对比模式<br/>C1-C6 修改痕迹建模"]
         K_WRITE["写作体系<br/>范式×画像组合"]
@@ -102,6 +107,8 @@ flowchart TD
 
     K_WRITE --> SK_PRF
     K_WRITE --> SK_TRUTH
+    K_WRITE --> SK_PERS
+    K_LINT --> SK_COMP
 
     K_IN --> K_CMP
     K_IN --> S2
@@ -111,6 +118,9 @@ flowchart TD
     K_WRITE --> S6
     K_WRITE --> S7
     K_LINT --> S8
+    K_LINT --> S9
+    ACC --> S9
+    SPEC --> S8
     AG_DOCX --> DOCXV
 
     SYNC --> RAW
@@ -130,13 +140,48 @@ flowchart TD
 
 | 层 | 目录 | 职责 | 关键文件 |
 |---|------|------|---------|
-| **控制层** | `claude/` | 定义 LLM 行为的自然语言工作指引 + 工具脚本 | `CLAUDE.md`, `sync-log.py`, `policy-organize.py`, `docx-formatter.py`, `docx-validate.sh` |
+| **控制层** | `claude/` | 定义 LLM 行为的自然语言工作指引 + 工具脚本 | `CLAUDE.md`, `sync-log.py`, `policy-organize.py`, `docx-formatter.py`, `docx-validate.sh`, `check-spec-sync.py`, `run-acceptance-cases.sh` |
 | **Agent 层** | `claude/agents/` | 可复用的领域 Agent 定义，每个 Agent 封装完整工作流 | `docx-formatter.md`, `framework-sync.md` |
-| **技能层** | `claude/skills/` | 自研方法论技能（公文起草/文献抽象/中文审校/真实严谨） | `chinese-official-drafting`, `literature-abstraction`, `proofread-chinese`, `seek-truth` |
-| **规范层** | `schema/` | 规则标准，不包含知识内容 | 11 个 .md 规范文件（含写作/画像/健康检查扩展） |
+| **技能层** | `claude/skills/` | 自研方法论技能（公文起草/文献抽象/中文审校/真实严谨/画像演进/知识压缩）＋工作流技能 | `chinese-official-drafting`, `literature-abstraction`, `proofread-chinese`, `seek-truth`, `persona-evolution`, `vault-compact`, `docx-gongwen-formatter`, `framework-sync` |
+| **规范层** | `schema/` | 规则标准，不包含知识内容 | 16 个 .md 规范文件（含写作七范式/画像/健康检查/回归验收） |
 | **数据层** | `raw/` + `wiki/` | 原始语料（不可变）+ 知识萃取（可写）| 用户按需填充 |
 
 核心思路：**控制层告诉 LLM 做什么，Agent 层封装怎么做，规范层约束标准，数据层是操作对象。**
+
+---
+
+## 能力矩阵
+
+每项核心能力对应的实现方式与首次引入版本（版本号指框架演进批次）：
+
+| 能力 | 实现方式 | 引入版本 |
+|------|---------|---------|
+| 知识摄入 | Knowledge-IN 6 步流程（诊断→转换→确认→提取→存储→记录） | v1.0 |
+| 知识检索 | Knowledge-OUT 4 步流程 | v1.0 |
+| 健康检查 | Knowledge-LINT 五层体系 L0-L4（快检/深检两档） | v2.0 → v6.3 |
+| 制度梳理 | `policy-organize.py` | v3.0 |
+| 对比分析 | 修改痕迹反向建模 C1-C6 | v4.0 |
+| 指令优先级 | L1-L4 分级体系 | v5.0 |
+| 模型能力边界 | 已知能力/局限声明 | v5.0 |
+| 格式规范 | Wiki 输出格式规范 | v5.0 |
+| 降级路径 | 主方案→降级方案链 | v5.0 |
+| 引文精度 | 段落级 source 标注 + 引文纪律七条 | v5.0 → v6.8 |
+| docx 格式调整 | docx-formatter Agent + Python 脚本 | v6.0 |
+| Agent 系统 | 可复用 Agent 定义（`claude/agents/`） | v6.0 |
+| AI 复检循环 | 生成→复检→修复循环 | v6.0 |
+| 框架同步 | framework-sync Agent（含 Step 3-B 脱敏层 + Step 5 姓名闸门） | v6.0 → v6.6 |
+| 写作体系 | 范式×画像正交组合（`schema/4`-`4g` + `schema/5`） | v6.3 → v6.9 |
+| 去AI味规范 | `schema/4` §三-A 九项清单 | v6.3 |
+| 技能层 | 8 个自研 skill（6 方法论：起草/文献抽象/审校/真实严谨/画像演进/知识压缩 + 2 工作流：docx 公文格式/框架同步） | v6.6 → v6.9 |
+| 元数据扩展字段 | frontmatter 文体/时间检索字段（与标签体系解耦） | v6.7 |
+| 检索三通道 | Knowledge-OUT 按知识类型选通道（4a 语义发散／4b 精确取证／4c 查漏关联）+ 六要素规范 | v6.8 |
+| 写作范式库 | `schema/4a`-`4g` 七体裁范式（第一议题/评论/立项/报告/书稿/形势研判/媒体推文） | v6.8 → v6.9 |
+| 原文保护作用域 | CLAUDE.md §四-C 界定硬限制边界（允许同源去重／内容迁移／无源归档） | v6.8 |
+| 回归验收 | `schema/7` 18 题固定问句集 + `run-acceptance-cases.sh` 批量跑分 | v6.8 |
+| 规范一致性校验 | `check-spec-sync.py`（版本号/引文条数对齐） | v6.8 |
+| 画像演进 | `persona-evolution` skill（增量快照 + 复现账本 + 证据分档） | v6.9 |
+| 知识压缩 | `vault-compact` skill（四条压缩动作 + 三条红线 + 首屏摘要） | v6.9 |
+| 媒体推文 | `schema/4g` 媒体推文范式（两板块 + 五套骨架 + 公开稿边界） | v6.9 |
 
 ---
 
@@ -151,14 +196,20 @@ your-knowledge-base/
 │   ├── policy-organize.py  ← 制度文件分类与重命名
 │   ├── docx-formatter.py   ← 公文格式管道脚本
 │   ├── docx-validate.sh    ← docx 导出后验证脚本
+│   ├── check-spec-sync.py  ← 规范版本/引文条数一致性校验
+│   ├── run-acceptance-cases.sh ← 回归验收样例批量跑分
 │   ├── agents/             ← Agent 定义
 │   │   ├── docx-formatter.md  ← 公文格式调整 Agent
 │   │   └── framework-sync.md  ← 框架同步 Agent
-│   └── skills/             ← 自研方法论技能
+│   └── skills/             ← 自研技能
 │       ├── chinese-official-drafting/  ← 公文/讲话稿起草
 │       ├── literature-abstraction/     ← 文献抽象提炼
 │       ├── proofread-chinese/          ← 中文审校
-│       └── seek-truth/                 ← 真实严谨守则
+│       ├── seek-truth/                 ← 真实严谨守则
+│       ├── persona-evolution/          ← 画像演进
+│       ├── vault-compact/              ← 知识压缩
+│       ├── docx-gongwen-formatter/     ← docx 公文格式（单文件 skill）
+│       └── framework-sync/             ← 框架同步（单文件 skill）
 ├── schema/                 ← 本框架：规则标准
 │   ├── 0.index.md          ← 规则索引
 │   ├── 1.frontmatter-spec.md ← Frontmatter 规范
@@ -168,8 +219,13 @@ your-knowledge-base/
 │   ├── 4a.pattern-first-agenda.md ← 第一议题表态范式
 │   ├── 4b.pattern-people-forum.md ← 人民论坛评论范式
 │   ├── 4c.pattern-立项申请书.md ← 科研立项书范式（闭环B实例）
+│   ├── 4d.pattern-报告撰写.md  ← 报告撰写范式
+│   ├── 4e.pattern-书稿撰写.md  ← 书稿撰写范式
+│   ├── 4f.pattern-形势研判.md  ← 形势研判范式
+│   ├── 4g.pattern-媒体推文.md  ← 媒体推文范式（政策寻迹/随笔两三言）
 │   ├── 5.persona-guide.md      ← 人物画像建模标准
 │   ├── 6.lint-guide.md         ← 健康检查规范（五层 L0-L4）
+│   ├── 7.acceptance-cases.md   ← 回归验收样例集（18 题固定问句）
 │   └── 4.domain-extension-example.md ← 领域扩展模板
 ├── templates/              ← 本框架：初始化模板
 │   └── wiki-directory-structure.md
@@ -232,8 +288,10 @@ Step 6: 更新记录
 
 **触发词**: "查"、"调取"、"关于XXX"
 
+按知识类型选检索通道（`NEW in v6.8`）：**4a 语义发散**（语义检索，找选题/找关联）→ **4b 精确取证**（Grep 取制度原句/核验数据）→ **4c 查漏关联**（沿枢纽页 `related` 与子页面导航表遍历整族），禁止只用 Grep 单一通道。六要素（范围/方式/召回量/筛选/产出物/降级）见 `schema/4.writing-guide.md` §二-A。
+
 ```
-解析需求 → Grep检索wiki + schema → 输出结果(标来源+置信度) → 有价值则回写synthesis/
+解析需求 → 选检索通道(4a/4b/4c) → 输出结果(标来源+置信度) → 有价值则回写synthesis/
 ```
 
 ### 3. Knowledge-LINT（健康检查）`五层体系 in v6.3`
@@ -312,7 +370,7 @@ Step 3 导出后 — 解包 XML 检查（grep 行间距 exact / 全角引号实�
 
 ### 8. 写作体系（范式 × 画像）`NEW in v6.3`
 
-**触发词**: "撰写评论"、"撰写第一议题"、"写表态发言"、"撰写X，以Y的视角切入"、人物修改稿摄入、新体裁材料入库
+**触发词**: "撰写评论"、"撰写第一议题"、"写表态发言"、"撰写报告/工作总结"、"撰写书稿/章节"、"形势研判/对比分析"、"撰写推文/公众号"、"撰写X，以Y的视角切入"、人物修改稿摄入、新体裁材料入库
 
 写作任务统一走 `schema/4.writing-guide.md`，核心模型 = **体裁范式 × 说话人画像**——范式解决结构/格式/语言骨架，画像解决思维模式/语言风格/关注侧重（血肉），二者正交自由组合。
 
@@ -323,10 +381,11 @@ Step 3 导出后 — 解包 XML 检查（grep 行间距 exact / 全角引号实�
 ```
 
 **关键规范**:
-- **范式库**: `schema/4a`（第一议题表态三段式）、`schema/4b`（人民论坛时评）、`schema/4c`（科研立项申请书，2026-08 新体裁闭环B实例）等，新体裁随摄入持续新增（闭环B）
+- **范式库**: `schema/4a`（第一议题表态三段式）、`schema/4b`（人民论坛时评）、`schema/4c`（科研立项申请书）、`schema/4d`（报告撰写）、`schema/4e`（书稿撰写）、`schema/4f`（形势研判）、`schema/4g`（媒体推文）七体裁，新体裁随摄入持续新增（闭环B）
+- **推文派生**: 4g 以 4f 研判为母本，只留政策解读与可着手处；校情自评、量化研判、内部排序一律回母本页
 - **画像库**: `schema/5.persona-guide.md` 定义 7 维建模模板，画像存于 `wiki/entities/人物-XX.md`（闭环A）
 - **画像使用边界**: 复用画像的思维/侧重/话语（"像X那样想问题"），非以其名义/第一人称代笔（讲话稿类除外）
-- **引文纪律六条** `CRITICAL`: CLAUDE.md §九 —— 加引号=原文照录、数据保留限定条件、跨场合语境标注、转引标注出处、政策归属准确、无源数据即废
+- **引文纪律七条** `CRITICAL`: CLAUDE.md §九 —— 加引号=原文照录、数据保留限定条件、跨场合语境标注、转引标注出处、政策归属准确、无源数据即废、领导人称谓用全称（不简称"总书记"）
 - **去AI味规范**: `schema/4` §三-A 九项清单（破折号清零/句式去模板/动词去同质化/意象词收敛/升华腔克制/引号节制等）
 
 ---
@@ -457,13 +516,13 @@ Step 3 导出后 — 解包 XML 检查（grep 行间距 exact / 全角引号实�
 
 **实战价值**: 画像构建不再是一次性，而是每次人物修改稿摄入时的"信号吸附"——增/删/改是本人的主动选择，比公开讲话更能揭示其真实关注。
 
-### 12. 引文纪律：六条铁律沉淀 `NEW in v6.3`
+### 12. 引文纪律：七条铁律沉淀 `NEW in v6.3` → v6.8 扩为七条
 
-**决策**: CLAUDE.md §九 从"source 标注格式"升级为"引文纪律六条"，每条配正误示例。
+**决策**: CLAUDE.md §九 从"source 标注格式"升级为"引文纪律七条"，每条配正误示例。
 
-**原因**: 实测发现"有 source 不等于引法对"——常见错误包括加引号但非原文、省略数据限定条件、跨场合金句混用语境、转引未标出处、政策模式张冠李戴。
+**原因**: 实测发现"有 source 不等于引法对"——常见错误包括加引号但非原文、省略数据限定条件、跨场合金句混用语境、转引未标出处、政策模式张冠李戴、领导人称谓简称。
 
-**六条**:
+**七条**:
 ```
 1. 加引号 = 原文照录（含标点/数据/人名），转述不得加引号
 2. 数据引用保留限定条件（样本/时间/范围），不得强化对比
@@ -471,7 +530,14 @@ Step 3 导出后 — 解包 XML 检查（grep 行间距 exact / 全角引号实�
 4. 转引须标注"援引/转引自"原始出处
 5. 政策/模式归属准确（对象/地域/层级一致）
 6. 数据无源即废 `HARD LIMIT`（宁用定性表述，不凭记忆补数字）
+7. 领导人称谓用全称 `HARD LIMIT`（习近平总书记不简称"总书记"，全篇一致）
 ```
+
+### 13. 原文保护硬限制的作用域界定 `NEW in v6.8`
+
+**决策**: CLAUDE.md §四-C 明确"禁止删除 source 原文所载内容"约束的是**信息**而非**页面形态**，判断标准只有一条——source 承载的信息有没有丢失。
+
+**原因**: 此前无作用域说明，导致结构治理中每一处无源内容、重复内容的处置都陷入僵局。界定后明确三类操作合法：**同源去重**（合并到一处，source 标注随之迁移）、**内容迁移**（迁至子页，母页留导航链接）、**无源内容归档**（移入待核实区，原文逐字留存并挂补来源待办）。仍禁止的：删有源内容而不留痕、以"精简"为名丢弃制度定位原句/领导人引语/本校数据、未经裁定自行改写无源内容。
 
 ---
 
@@ -539,14 +605,14 @@ MIT License. 自由使用，自由修改。
 
 | 指标 | 数据 |
 |------|------|
-| 核心脚本 | 3 个 Python 脚本 + 1 个 bash 校验脚本 (sync-log.py + policy-organize.py + docx-formatter.py + docx-validate.sh) |
+| 核心脚本 | 6 个 Python/bash 脚本 (sync-log.py + policy-organize.py + docx-formatter.py + docx-validate.sh + check-spec-sync.py + run-acceptance-cases.sh) |
 | Agent 定义 | 2 个 Agent (docx-formatter + framework-sync) |
-| 技能包 | 4 个自研方法论 skill (chinese-official-drafting / literature-abstraction / proofread-chinese / seek-truth) |
-| 规范文件 | 11 个 Markdown 规范文件（含写作/画像/健康检查扩展） |
-| 工作指引 | CLAUDE.md (~600行) |
-| 提取方法 | 3 种基础方法 + 1 种对比模式 + 写作体系（范式×画像） |
-| 触发词 | 11 个触发词覆盖 9 种工作流 |
-| 标签体系 | 14 一级/实体标签 + 115 二级标签（共129注册，模板，可替换） |
+| 技能包 | 8 个自研 skill（6 方法论：chinese-official-drafting / literature-abstraction / proofread-chinese / seek-truth / persona-evolution / vault-compact；2 工作流：docx-gongwen-formatter / framework-sync） |
+| 规范文件 | 16 个 Markdown 规范文件（含写作七范式/画像/健康检查/回归验收） |
+| 工作指引 | CLAUDE.md (~680行) |
+| 提取方法 | 3 种基础方法 + 1 种对比模式 + 写作体系（七范式×画像）+ 检索三通道 |
+| 触发词 | 18 个触发词组，覆盖摄入/检索/健康检查/写作/同步等工作流 |
+| 标签体系 | 13 一级标签 + 122 二级标签（v4.7 模板，可替换） |
 | 实际运营页面 | 134 页（概念 + 实体 + 综合分析） |
 
 ---
@@ -556,6 +622,40 @@ MIT License. 自由使用，自由修改。
 ---
 
 ## Changelog
+
+### v6.9 (2026-10-20)
+
+- 🆕 **媒体推文范式 4g**: 新增 `schema/4g.pattern-媒体推文.md` v1.1 —— 两个板块（"政策寻迹"类议论文／"随笔两三言"散文）+ 五套骨架变体 + 篇幅不设区间 + 公开稿边界（校情自评/量化研判/内部排序不进公开稿）；以 4f 研判为母本，只留政策解读与可着手处；导出时已删除校名、内部研判页与具体篇目链接
+- 🆕 **写作总指引 v2.0**: `schema/4.writing-guide.md` 路由表扩为 4a-4g，新增审校动因（AI 初稿四类病灶：事实纰漏/逻辑松散/情感空洞/风格同质化）与病灶-清单映射
+- 🆕 **画像演进 skill**: `persona-evolution` —— 增量演进（锚点驱动）+ 认知四层（L1-L4）+ 内容-形式双读 + 复现账本/证据分档 + 三道反过度归纳防线；是 `schema/5` 更新机制的执行层
+- 🆕 **知识压缩 skill**: `vault-compact` —— 同源去重／表格降维／案例收敛／时态折叠四条动作 + 三条红线（制度定位原句／领导人讲话原文引语／本校数据）+ 首屏摘要区；裁判员（健康检查）与运动员（压缩执行）分离
+- 🆕 **工作流 skill 补齐**: `docx-gongwen-formatter`、`framework-sync` 两个单文件 skill 正式纳入导出（此前仅有 Agent 定义）
+- 📝 **写作范式补齐导出**: `schema/4d`（报告撰写）、`4e`（书稿撰写）、`4f`（形势研判）、`7`（回归验收样例集）首次进入公开仓库
+- 📝 **标签体系 v4.7**: 新增 `#公众号运营`、`#基层治理`、`#学位授予权`（一级 13，二级 122）
+- 📝 **范式页版本同步**: 4a v1.3（引文主源纪律）、5 v1.2（画像演进 skill）、6 v1.4（L4-5 四维看板）、7 v1.1
+- 🔒 **画像脱敏**: 4g、4a、4、5、persona-evolution 等导出时去除内部人物姓名，改以"党委书记画像/校长画像"指代；`schema/5` 模板范本维持"内部示例不公开"
+- 📝 README 架构图/目录树/能力矩阵/统计同步（规范文件 15 → 16，技能 4 → 8）
+
+### v6.8 (2026-09-17)
+
+- 🆕 **写作范式库扩为六体裁**: 新增 `schema/4d.pattern-报告撰写.md`（呈报体+三段收口+数据底稿）、`4e.pattern-书稿撰写.md`（框架构思七问→文风修订去AI味两阶段）、`4f.pattern-形势研判.md`（事实底座表+事实与判断分离+结论三档）；写作总指引 `schema/4.writing-guide.md` v1.7 路由表扩为 4a-4f，CLAUDE.md 触发词表新增三行（撰写报告/撰写书稿/形势研判）
+- 🆕 **检索三通道**: `schema/4.writing-guide.md` §二-A 定义按知识类型选通道（4a 语义发散／4b 精确取证／4c 查漏关联）+ 六要素规范 + 按产出类型分级调用；CLAUDE.md Knowledge-OUT 由"Grep 单通道"改为三通道
+- 🆕 **原文保护作用域界定**: CLAUDE.md §四-C 明确硬限制约束"信息"而非"页面形态"，允许同源去重／内容迁移／无源内容归档，仍禁止删有源内容不留痕
+- 🆕 **回归验收样例集**: `schema/7.acceptance-cases.md` v1.1（六类产出 18 题固定问句集）+ `run-acceptance-cases.sh` 批量跑分；`schema/6.lint-guide.md` v1.4 新增 L4-5 四维复合指标看板
+- 🆕 **规范一致性校验**: `check-spec-sync.py` 校验版本号与引文条数对齐
+- 📝 **引文纪律扩为七条**: CLAUDE.md §九 新增第七条「领导人称谓用全称」（不简称"总书记"）；`schema/6.lint-guide.md` L3-4 与写作总指引审校清单同步
+- 📝 **frontmatter 规范 v4.8**: 新增 `summary` 检索摘要字段（不超过 100 字符）；标签字典 v4.6（新增 `#师范教育`/`#人工智能`/`#WAIC`/`#乡村振兴`，二级 115→119）
+- 🔒 **画像脱敏**: 新增范式页导出时去除内部人物姓名，改以"党委书记画像/校长画像"指代；`schema/5` 模板范本改为"内部示例不公开"
+- 📝 README 架构图/目录树/能力矩阵/统计同步（规范文件 11 → 15）
+
+### v6.7 (2026-09-15)
+
+- 🆕 **frontmatter 扩展字段**: `schema/1.frontmatter-spec.md` v4.6 新增文体/时间检索字段（`doc_type` / `date` / `year` / `month` / `category` / `source_media`），与标签体系解耦，可按时间/文体维度调取，不污染 tag-index
+- 🆕 **画像架构与演进方法**: `schema/5.persona-guide.md` v1.2 增补画像统一架构（画像摘要 + 时间轴 + 标注方法论三件套 / 五类标注）与画像演进说明——关注侧重"快照制"、稳定特征"追加制 + 证据分档"（配套演进 skill 属本地工具，不随框架分发）
+- 📝 **schema/4.writing-guide.md v1.4**: 新增"回顾/总结类材料的数据源导向"约定（动笔前先查大事记/人物页时间轴）；反哺闭环由独立对比日志改为直接追加人物页时间轴 + 特征项（原 `speech-comparison-log` 废止）
+- 📝 **schema/6.lint-guide.md v1.2**: 反哺闭环执行审计由"对比日志是否追加"改为核查人物页时间轴/特征项是否实际追加
+- 🔒 **脱敏补强**: docx-formatter Agent 段落类型示例中的具名副书记改为角色占位，封堵既有导出的人物姓名残留
+- 📝 CLAUDE.md 同步至 v6.5、`schema/0.index.md` v3.5（写作体系/画像/健康检查文件登记）
 
 ### v6.6 (2026-09-06)
 
