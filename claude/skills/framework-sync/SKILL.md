@@ -62,6 +62,8 @@ version: 1.0.0
 | `.claude/skills/seek-truth/`（整目录） | `claude/skills/seek-truth/` | 真实严谨 skill（自研方法论） |
 | `.claude/skills/persona-evolution/`（整目录） | `claude/skills/persona-evolution/` | 画像演进 skill（自研方法论，姓名脱敏后导出） |
 | `.claude/skills/vault-compact/`（整目录） | `claude/skills/vault-compact/` | 知识压缩 skill（自研方法论） |
+| `.claude/skills/doc2text/`（整目录） | `claude/skills/doc2text/` | 长文档转纯文本 skill（自研方法论） |
+| `.claude/check_firstagenda.py` | `claude/check_firstagenda.py` | 第一议题/领导讲话稿 AI 味与合规取证脚本（4a 自检配套） |
 
 > 目录型导出：带"（整目录）"的 skills 行为 `cp -R` 镜像，非单文件。Anthropic 官方/第三方 skill
 > （`docx`/`pdf`/`defuddle`/`excalidraw-diagram`/`mermaid-visualizer`/`obsidian-canvas-creator`）授权禁止
@@ -119,8 +121,8 @@ version: 1.0.0
 
 ### Step 3-C：skills 目录导出
 
-- 仅导出**自研 skill**（8 个）：`chinese-official-drafting`、`literature-abstraction`、`proofread-chinese`、`seek-truth`、`persona-evolution`、`vault-compact`、`docx-gongwen-formatter`、`framework-sync`。
-  前 6 个整目录 `cp -R` 至 `claude/skills/<name>/`；后 2 个为单文件 skill（仅 `SKILL.md`），按单文件导出。
+- 仅导出**自研 skill**（9 个）：`chinese-official-drafting`、`literature-abstraction`、`proofread-chinese`、`seek-truth`、`persona-evolution`、`vault-compact`、`docx-gongwen-formatter`、`framework-sync`、`doc2text`。
+  前 7 个整目录 `cp -R` 至 `claude/skills/<name>/`；后 2 个为单文件 skill（仅 `SKILL.md`），按单文件导出。另导出 `claude/check_firstagenda.py`（自检脚本，4a 配套）。
 - **不导出**与个人库强绑定的技能：`gongzhonghao-tuiwen`（作者个人写作 DNA 与内部篇目语料）、`qlnu-news-archive`（特定机构新闻归档与内部人员名册）。
 - **禁止导出** Anthropic 官方/第三方 skill：`docx`/`pdf`（含 Proprietary LICENSE.txt，明文禁止 extract/reproduce/distribute）、`defuddle`/`excalidraw-diagram`/`mermaid-visualizer`/`obsidian-canvas-creator`（Claude 环境内置工具，同受服务条款约束）。
 

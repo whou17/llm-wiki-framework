@@ -55,6 +55,8 @@ flowchart TD
         SK_TRUTH["seek-truth<br/>真实严谨守则"]
         SK_PERS["persona-evolution<br/>画像演进"]
         SK_COMP["vault-compact<br/>知识压缩"]
+        SK_DLT["doc2text<br/>长文档转纯文本"]
+        AGENT4A["check_firstagenda.py<br/>第一议题 AI 味/合规取证"]
     end
 
     subgraph Schema["📐 规范层 (schema/)"]
@@ -111,6 +113,7 @@ flowchart TD
     K_LINT --> SK_COMP
 
     K_IN --> K_CMP
+    K_IN --> SK_DLT
     K_IN --> S2
     K_IN --> S3
     K_IN --> S1
@@ -142,7 +145,7 @@ flowchart TD
 |---|------|------|---------|
 | **控制层** | `claude/` | 定义 LLM 行为的自然语言工作指引 + 工具脚本 | `CLAUDE.md`, `sync-log.py`, `policy-organize.py`, `docx-formatter.py`, `docx-validate.sh`, `check-spec-sync.py`, `run-acceptance-cases.sh` |
 | **Agent 层** | `claude/agents/` | 可复用的领域 Agent 定义，每个 Agent 封装完整工作流 | `docx-formatter.md`, `framework-sync.md` |
-| **技能层** | `claude/skills/` | 自研方法论技能（公文起草/文献抽象/中文审校/真实严谨/画像演进/知识压缩）＋工作流技能 | `chinese-official-drafting`, `literature-abstraction`, `proofread-chinese`, `seek-truth`, `persona-evolution`, `vault-compact`, `docx-gongwen-formatter`, `framework-sync` |
+| **技能层** | `claude/skills/` | 自研方法论技能（公文起草/文献抽象/中文审校/真实严谨/画像演进/知识压缩/长文档转纯文本）＋工作流技能 | `chinese-official-drafting`, `literature-abstraction`, `proofread-chinese`, `seek-truth`, `persona-evolution`, `vault-compact`, `docx-gongwen-formatter`, `framework-sync`, `doc2text` |
 | **规范层** | `schema/` | 规则标准，不包含知识内容 | 16 个 .md 规范文件（含写作七范式/画像/健康检查/回归验收） |
 | **数据层** | `raw/` + `wiki/` | 原始语料（不可变）+ 知识萃取（可写）| 用户按需填充 |
 
@@ -172,7 +175,7 @@ flowchart TD
 | 框架同步 | framework-sync Agent（含 Step 3-B 脱敏层 + Step 5 姓名闸门） | v6.0 → v6.6 |
 | 写作体系 | 范式×画像正交组合（`schema/4`-`4g` + `schema/5`） | v6.3 → v6.9 |
 | 去AI味规范 | `schema/4` §三-A 九项清单 | v6.3 |
-| 技能层 | 8 个自研 skill（6 方法论：起草/文献抽象/审校/真实严谨/画像演进/知识压缩 + 2 工作流：docx 公文格式/框架同步） | v6.6 → v6.9 |
+| 技能层 | 9 个自研 skill（7 方法论：起草/文献抽象/审校/真实严谨/画像演进/知识压缩/长文档转纯文本 + 2 工作流：docx 公文格式/框架同步） | v6.6 → v6.11 |
 | 元数据扩展字段 | frontmatter 文体/时间检索字段（与标签体系解耦） | v6.7 |
 | 检索三通道 | Knowledge-OUT 按知识类型选通道（4a 语义发散／4b 精确取证／4c 查漏关联）+ 六要素规范 | v6.8 |
 | 写作范式库 | `schema/4a`-`4g` 七体裁范式（第一议题/评论/立项/报告/书稿/形势研判/媒体推文） | v6.8 → v6.9 |
@@ -182,6 +185,12 @@ flowchart TD
 | 画像演进 | `persona-evolution` skill（增量快照 + 复现账本 + 证据分档） | v6.9 |
 | 知识压缩 | `vault-compact` skill（四条压缩动作 + 三条红线 + 首屏摘要） | v6.9 |
 | 媒体推文 | `schema/4g` 媒体推文范式（两板块 + 五套骨架 + 公开稿边界） | v6.9 |
+| 语义检索挂载 | miyo 语义检索挂入 Knowledge-IN（Step 1 查重／Step 4 找基准／Step 5 验归类／Step 6 留线索），脚本只取证不作裁决 | v6.10 |
+| 结构自我旁白禁令 | `schema/4g` 高频套语黑名单增列结构旁白句、「我位」与用法检索两项自检 | v6.10 |
+| 第一议题前置闸门 | `schema/4a` v1.8 动笔前两步（语言样本调取＋引语底稿）+ 四条铁律＋段首去 AI 味四条 | v6.11 |
+| 第一议题 AI 味取证 | `check_firstagenda.py` 五组信号量化取证（称谓/标点/AI腔/引语纪律/部署信号），只取证不裁决 | v6.11 |
+| 句长呼吸感 | `schema/4` §三-A-2 句长节奏六指标（最长句/长短交替率/波动度），配 `breath-writing` 检测 | v6.11 |
+| docx/pdf 读取安全 | `doc2text` skill（任何 .pdf/.docx 原件禁止直接 Read，先转纯文本再读） | v6.11 |
 
 ---
 
@@ -622,6 +631,25 @@ MIT License. 自由使用，自由修改。
 ---
 
 ## Changelog
+
+### v6.11 (2026-11-29)
+
+- 🆕 **第一议题范式 v1.8**: `schema/4a` 升 v1.8——动笔前两步前置闸门（语言样本调取＋引语底稿）、「其他领导人讲话不署名·定位评价原文照录化入」、党委书记视角四条铁律、段首语言组织四条去 AI 味、前置闸门＋成稿复检双段自检清单
+- 🆕 **第一议题合规取证脚本**: `claude/check_firstagenda.py`（4a 配套——五组信号：称谓与政治规范／标点／AI 腔句式／结构与引语纪律／部署性弱信号，只取证不裁决，引语原文与主持词程序语言属合法例外）
+- 🆕 **句长呼吸感**: `schema/4` 增 §三-A-2（句长节奏六指标：平均句长／最长句／≥150 字长句占比／≥80 字句占比／长短交替率／波动度，配 `breath-writing` 检测；媒体推文另挂 05 手册四层特征）
+- 🆕 **doc2text skill**: 新增 `doc2text`（硬规则：.pdf/.docx 原件禁止直接 Read，先转纯文本再以 text 块读取；含 `scripts/doc2text.py`）；触发词表增「读取PDF／读取Word／读长文档」行
+- 📝 **公文起草 skill 补齐**: `chinese-official-drafting` 同步 2026-11 新增——起草流程前置闸门＋机械取证（check_firstagenda）两步、「其他领导人讲话不署名」节、第一议题四条铁律、段首去 AI 味四条；LG 部分（文种结构硬约束／参数卡／check_params）按许可继续不导出
+- 📝 **框架版本对齐**: `claude/CLAUDE.md`、`schema/0.index.md` 版本号/日期对齐（CLAUDE v6.7→v6.8、4a v1.3→v1.8、4g v1.1→v1.2）；语言 DNA「十九条」→「二十一条」口径统一
+- 🔒 **画像脱敏**: 新增内容中的内部人物与内部页链接均以角色／泛称指代（党委书记画像、内部人物页、内部 synthesis 页）
+
+### v6.10 (2026-11-04)
+
+- 🆕 **语义检索挂载**: `schema/3` 升 v4.1，新增「语义检索挂载（miyo）」一节——Step 1 诊断前查重与并入判断、Step 4 提取时取 3 至 5 条前文本基准、Step 5 写入后验归类与冲突、Step 6 把检索所得记入日志；附调用规范（自然语言命题、只解析路径与短预览、片段仅作线索须回原文复核）与降级链
+- 📝 **Knowledge-IN 流程同步**: `claude/CLAUDE.md` v6.8 的 Step 1／4／5／6 各加一行 miyo 动作，二-A 降级表对应行扩为 Step 1/4/5 并指向 schema/3 新节；修正降级表首行多余的表格管道符
+- 🆕 **4g 升 v1.2**: 高频套语黑名单增列结构自我旁白句（「还有一个容易X的地方」「常见的有两种」「再回到……」式宣告回环），自检清单增「结构旁白清零＋用法检索」「随笔体『我』落位」「AIGC 取证可选」三项
+- 📝 **触发词表补齐**: 新增「改稿反哺」「测 AI 味」两行（对应改稿痕迹台账与 AIGC 判定脚本）
+- 📝 **LINT 清单补齐**: `schema/6` 增 L3-6 独立观点与冒号提示审计、L3-7 金句认领与改稿反哺审计两项
+- 🔒 **画像脱敏**: 同步时 `claude/CLAUDE.md`、`schema/0.index.md`、`persona-evolution` 中的内部人物姓名继续以角色指代导出
 
 ### v6.9 (2026-10-20)
 

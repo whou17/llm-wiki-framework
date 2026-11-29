@@ -4,14 +4,14 @@ description: 齐鲁师范学院知识库运营核心规则 — Fable 5 启发重
 tags:
   - "#学校基本情况"
   - "#办学基本信息"
-last-updated: 2026-09-11
+last-updated: 2026-11-04
 type: master-guide
-version: v6.6
+version: v6.8
 ---
 
 # LLM Wiki 总控工作指引
 
-**版本**: v6.7 (2026-09-17)
+**版本**: v6.8 (2026-11-04)
 **目标**: 精准触发、分层执行、自检驱动
 
 ---
@@ -100,6 +100,7 @@ version: v6.6
 | "齐鲁师范学院"入库 | → 追加到 [[机构-齐鲁师范学院]] | 实体丰富 |
 | "调整格式"/"docx格式"/"标准格式" | → 执行 docx-gongwen-formatter skill（`.claude/skills/docx-gongwen-formatter/`；源定义同 `.claude/agents/docx-formatter.md`）(macOS) | docx公文格式调整+修订。云服务器(Hermes)直接用 pandoc 双向转换 |
 | "框架同步"/"汇总上传"/"同步框架" | → 执行 framework-sync skill（`.claude/skills/framework-sync/`；源定义同 `.claude/agents/framework-sync.md`） | 工作流汇总→llm-wiki-framework→GitHub；含画像脱敏闸门 + LG 许可闸门 |
+| "读取PDF"/"读取Word"/"读长文档"/"提取文档内容" | → 执行 doc2text skill（`claude/skills/doc2text/`） | 硬规则：任何 .pdf/.docx 原件禁止直接 Read（当前接入点不支持 messages.content.type=document，直接 Read 被服务端拒收）；先经 `scripts/doc2text.py` 转纯文本，再以 text 块读取；Knowledge-IN Step 2-A 格式转换主用此流程，扫描件走 Step 2-C OCR |
 | "撰写评论"/"评论撰写"/"写评论" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4b范式×画像组合（默认作者，可指定）→研究立意→三层成文≤1400字→存synthesis |
 | "撰写第一议题"/"写表态发言" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4a范式×画像组合（默认党委书记画像，可指定）→三段式成文→存synthesis。简短表态发言走4a范式；成体系公文/讲话稿/学习计划走 chinese-official-drafting skill |
 | "撰写立项申请书"/"科研立项书" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4c范式（`schema/4c.pattern-立项申请书.md`）→A/B两表制、匿名规则、课题论证五部分→存synthesis |
@@ -107,11 +108,13 @@ version: v6.6
 | "撰写报告"/"写工作总结"/"写自查报告" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4d范式（`schema/4d.pattern-报告撰写.md`）→部门主体、三段收口（成效/不足/下一步）→数据底稿随稿→存synthesis |
 | "撰写书稿"/"写章节"/"改书稿" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4e范式（`schema/4e.pattern-书稿撰写.md`）→两阶段（框架构思七问→文风修订去AI味）→存synthesis |
 | "形势研判"/"对比分析"/"机遇挑战研判" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4f范式（`schema/4f.pattern-形势研判.md`）→事实底座表先行、事实与判断分离、结论落三档→存synthesis |
-| "撰写推文"/"撰写随笔"/"写公众号"/"改写成推文"/"写政策寻迹"/"写随笔两三言"/"写随笔"/"推文选题"/"推文审校"/"推文去AI味" | → 执行 gongzhonghao-tuiwen skill（`.claude/skills/gongzhonghao-tuiwen/`） | 三段工作流：立意（锁立足点→用好本库素材→政策热点四问→抠观点八动作→学界语言收口）→搭骨（五套骨架变体＋解剖四型＋反套路闸门）→落笔（引用表达轮换＋逻辑腔清除＋语言DNA十九条）；收稿前过数据核验硬闸门。体裁范式见 `schema/4g.pattern-媒体推文.md`（v1.1，篇幅不设区间）。**"撰写推文""撰写随笔"类措辞即启动本技能**（2026-10-12 用户明确约定，不必等用户点明板块） |
+| "撰写推文"/"撰写随笔"/"写公众号"/"改写成推文"/"写政策寻迹"/"写随笔两三言"/"写随笔"/"推文选题"/"推文审校"/"推文去AI味" | → 执行 gongzhonghao-tuiwen skill（`.claude/skills/gongzhonghao-tuiwen/`） | 三段工作流：立意（锁立足点→用好本库素材→政策热点四问→抠观点八动作→学界语言收口）→搭骨（五套骨架变体＋解剖四型＋反套路闸门）→落笔（引用表达轮换＋逻辑腔清除＋语言DNA二十一条）；收稿前过数据核验硬闸门。体裁范式见 `schema/4g.pattern-媒体推文.md`（v1.2，篇幅不设区间）。**"撰写推文""撰写随笔"类措辞即启动本技能**（2026-10-12 用户明确约定，不必等用户点明板块） |
 | 任何人物修改稿/讲话摄入 | → 执行画像构建/反哺闭环（`schema/4.writing-guide.md` §五-A + `schema/5.persona-guide.md`） | 对比增删改→建/更新人物画像（信号入时间轴+特征项）→联动对应范式 |
 | "更新XX画像"/"画像演进" | → 执行 persona-evolution skill（`.claude/skills/persona-evolution/`） | 画像演进（消费层）：增量刷新关注侧重快照 + 跨域提炼稳定思维特征，证据分档写入画像摘要；素材积累源于 qlnu 画像搜罗 + 反哺闭环A |
 | 新体裁材料入库（如"科研立项书"） | → 执行范式新建闭环（`schema/4.writing-guide.md` §五-B） | 提炼共性→新建schema/4x范式页→路由表加一行 |
 | "举一反三"/"文献抽象提炼"/"通读文献丰富" | → 执行 literature-abstraction skill（`.claude/skills/literature-abstraction/`） | 契合点识别→核心问题抽象→思路启发→内容维度拓展→原创表达；把文献问题域转化为研究建构，研究内容板块不直接引用（引用留研究现状） |
+| "改稿反哺"/"我改了稿子"/"提取改稿痕迹" | → gongzhonghao-tuiwen 改稿反哺闭环（技能文末） | edit_feedback.py 提取→人工归类→[[推文改稿痕迹台账]]→满3次或30天汇总反哺语言DNA/画像；仅交回改稿时触发 |
+| "测AI味"/"AIGC判定"/"这篇AI味重不重" | → gongzhonghao-tuiwen `scripts/aigc_detect.py` | 五组信号取证＋参考档位，脚本只取证不裁决；判定规范见 references/05 |
 
 ---
 
@@ -146,6 +149,7 @@ version: v6.6
 ```
 [Step 1] 文件诊断 ← 每个待学习文件必须得出以下诊断结果之一 `CRITICAL`
    ├─ 运行: python3 .claude/sync-log.py
+   ├─ 跑一次 miyo 语义检索（新件主题），看库内是否已有同主题页或等价内容，据此判"新建 / 并入 / 重复"
    ├─ 对每个新文件判定状态：
    │   ├─ 🔴 非 md 格式（.docx/.doc/.pdf）→ 进入 Step 2-A
    │   ├─ 🔴 链接壳（.md 正文 ≤3 行且仅含 URL）→ 进入 Step 2-B
@@ -195,6 +199,7 @@ version: v6.6
    □ 已读取 schema/3.structured-learning.md？（不可凭记忆选方法）
    □ 文件类型识别正确？政策类/案例类/学术类三者互斥
    □ 制度定位句式已用正则（把.*作为、把.*放在、以.*为）全文检索？
+   □ miyo 已按核心命题检索，取回 3 至 5 条既有页作前文本基准？（挂载点见 schema/3 §语义检索挂载）
 
    ├─ 政策类（含本校） → 政策学习法（5步：抓总→拆块→提炼→主要精华→行动清单）
    │   └─ ⭐ `HARD LIMIT` 必须收录"把...作为..."等制度定位句式（原文照录+条文编号），表达"什么等于什么"的根本判断
@@ -220,12 +225,14 @@ version: v6.6
 
    ├─ 上级政策/案例/学术 → wiki/concepts/ 或 wiki/entities/
    ├─ 本校文件 → 三层分流（稳定层/年度层/事件层）
+   ├─ 写入后用新页核心句跑一次 miyo 检索：能否被召回？是否与既有页冲突？
    └─ ✅ 完成标准：wiki 目标文件中出现本次新增的章节/板块内容
        ├─ ⛔ `HARD LIMIT` 禁止用"更新 source 列表"替代"内容入库"
        └─ ⛔ `CRITICAL` 必须在写入时即确认 wiki 文件已更新，不得事后补查
 
 [Step 6] 更新记录
    ├─ frontmatter: source 置顶 + last-updated 更新
+   ├─ log 记"检索所得"（miyo 召回的基准文本与假信号）
    └─ sync-log.py 自动处理
 ```
 
@@ -238,14 +245,14 @@ version: v6.6
 
 | 步骤 | 主方案 | 失败条件 | 降级方案 |
 |------|--------|---------|---------|
-|| Step 2-A (docx→md) | `textutil -convert txt` (macOS) | textutil 不可用 | `pandoc --to=markdown` (Linux，云端 Hermes 用) |
+| Step 2-A (docx→md) | `textutil -convert txt` (macOS) | textutil 不可用 | `pandoc --to=markdown` (Linux，云端 Hermes 用) |
 | Step 2-A (pdf→md) | `pdfplumber` 提取文字 | 无文字层（扫描件） | 走 Step 2-C OCR 流程 |
 | Step 2-B (链接→md) | `defuddle parse` | 验证墙 / 返回码≠0 | `WebSearch` 搜索文章标题补充内容 |
 | Step 2-C (OCR) | Vision 框架逐 chunk OCR | 图片质量过低 | 标记"待人工处理"，保留原文件 |
 | Step 4 (政策提取) | 5 步完整流程 | 文件过长(>500 行) | 抓总→拆块→选重点板块提炼，其余概述 |
 | Step 4 (案例拆解) | 四问+双写 | 案例信息不全（缺背景/缺成效） | 已有信息正常提取，缺失字段标注"原文未提供" |
 | Step 5 (存储) | 写入 wiki 目标文件 | 目标文件被锁定/不可写 | 先写入临时文件，通知用户手动合并 |
-| Step 4 检索 | `miyo-search` 语义检索 | 脚本报错或返回 0 条 | 退 Grep 关键词检索 → 换同义词重试 → 声明"库内无此素材"，不凭记忆补写 |
+| Step 1/4/5 检索 | `miyo-search` 语义检索（挂载点与取用规范见 `schema/3.structured-learning.md` §语义检索挂载） | 脚本报错或返回 0 条 | 退 Grep 关键词检索 → 换同义词重试 → 声明"库内无此素材"，不凭记忆补写 |
 | 任意步骤 | AI 不确定操作是否正确 | 歧义无法自行解决 | 暂停并询问用户，不要猜测执行 |
 
 ---
