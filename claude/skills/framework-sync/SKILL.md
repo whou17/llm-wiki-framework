@@ -49,13 +49,16 @@ version: 1.0.0
 | `schema/4a.pattern-first-agenda.md` | `schema/4a.pattern-first-agenda.md` | 第一议题表态范式 |
 | `schema/4b.pattern-people-forum.md` | `schema/4b.pattern-people-forum.md` | 人民论坛评论范式 |
 | `schema/4c.pattern-立项申请书.md` | `schema/4c.pattern-立项申请书.md` | 立项申请书范式（A/B两表制+匿名规则） |
-| `schema/4d.pattern-报告撰写.md` | `schema/4d.pattern-报告撰写.md` | 报告撰写范式（部门主体+三段收口） |
+| `schema/4d.pattern-报告撰写.md` | `schema/4d.pattern-报告撰写.md` | 报告撰写范式（部门主体+成效与不足并写） |
 | `schema/4e.pattern-书稿撰写.md` | `schema/4e.pattern-书稿撰写.md` | 书稿撰写范式（框架构思→文风修订） |
 | `schema/4f.pattern-形势研判.md` | `schema/4f.pattern-形势研判.md` | 形势研判范式（事实底座+事实判断分离） |
 | `schema/4g.pattern-媒体推文.md` | `schema/4g.pattern-媒体推文.md` | 媒体推文范式（两板块+五骨架+公开稿边界，脱敏导出） |
 | `schema/5.persona-guide.md` | `schema/5.persona-guide.md` | 人物画像建模标准 |
 | `schema/6.lint-guide.md` | `schema/6.lint-guide.md` | 健康检查规范（五层体系） |
 | `schema/7.acceptance-cases.md` | `schema/7.acceptance-cases.md` | 回归验收样例集 |
+| `schema/8.writing-freedom.md` | `schema/8.writing-freedom.md` | 写作硬闸门与创作自由度（规则分级唯一权威） |
+| `.claude/rule_audit.py` | `claude/rule_audit.py` | 规则硬软分层与重复句审计（8 与 6 配套） |
+| `.claude/md-quality.py` | `claude/md-quality.py` | md 质量审计、机械清洗、PDF 重排与入库闸门 |
 | `.claude/skills/chinese-official-drafting/`（**部分导出**，见 Step 3-C-1） | `claude/skills/chinese-official-drafting/` | 中文公文起草 skill（自研方法论；其中 LG 借鉴部分**不导出**） |
 | `.claude/skills/literature-abstraction/`（整目录） | `claude/skills/literature-abstraction/` | 文献抽象提炼 skill（自研方法论） |
 | `.claude/skills/proofread-chinese/`（整目录） | `claude/skills/proofread-chinese/` | 中文审校 skill（自研方法论） |
@@ -71,6 +74,8 @@ version: 1.0.0
 >
 > ⚠ `chinese-official-drafting` 虽是自研方法论 skill，但已吸收第三方项目 **lieflat-gongwen** 的成果，
 > 位于 `claude/skills/` 的 skill 一律**不整目录 `cp -R`**，须按 **Step 3-C-1** 剔除 LG 承载内容后再导出。
+>
+> **个人技能不随框架分发**：`qlnu-news-archive`、`gongzhonghao-tuiwen` 及其触发词仍会出现在导出的 `CLAUDE.md` 触发词表中，框架仓库不包含这两个 skill；README 的能力矩阵须注明“个人工作流技能未收录”，避免使用者按表查找落空。
 >
 > ℹ DSH 接入说明（导出时按需保留）：`.dsh/skills` 是指向 `.claude/skills` 的本机软链，**不入仓库**；
 > skill 的唯一真源始终是 `.claude/skills/`，故同步只需处理 `.claude/skills/`。
@@ -135,9 +140,10 @@ version: 1.0.0
 | `参数卡.md` | **整个文件不导出**（全文为 LG 语料统计参数） |
 | `scripts/check_params.py` | **整个文件不导出**（LG 结构自检脚本） |
 | `scripts/` 目录 | 若目录内仅含上述脚本，则整个目录不导出 |
-| `SKILL.md` | **截断导出**：删除 `## 🚨 文种结构硬约束（吸收自 lieflat-gongwen 的可量化验收）` 一节**及其后全部内容**（该节起至文件末尾，约 171-276 行），仅导出该节之前的章节 |
+| `SKILL.md` | **截断导出**：删除 `## 文种结构参数（GUIDELINE 参考，不作硬闸门）` 一节**及其后全部内容**（该节起至文件末尾），仅导出该节之前的章节 |
 
-**SKILL.md 截断边界**：以二级标题 `## 🚨 文种结构硬约束` 为起点，删至文件末尾。被删子节包括「文种判族路由（前置）」「结构性硬约束」「文种写法要点」「标题字数」「收尾」「自检工作流」「与本 skill 既有"用户风格偏好"的关系」「占位符体系」。截断后若正文仍有指向 `参数卡.md` 或 `scripts/check_params.py` 的交叉引用，一并删除或改写为泛指表述。
+**SKILL.md 截断边界**：以二级标题 `## 文种结构参数` 为起点，删至文件末尾。被删子节包括「文种判族路由（前置）」「语料指纹表」「标题与收尾」「自检工作流」「与本 skill 既有"用户风格偏好"的关系」「占位符体系」。截断后若正文仍有指向 `参数卡.md` 或 `scripts/check_params.py` 的交叉引用，一并删除或改写为泛指表述。
+> 节名或行号随源文件变动，**以标题文本定位，不用固定行号**；截断后用下方自检确认无 LG 残留。
 
 **导出后自检**（写完后、push 前立即运行）：
 
@@ -147,7 +153,7 @@ test -e claude/skills/chinese-official-drafting/参数卡.md \
   && echo "⚠ 参数卡.md 被导出，违反 LG 许可" || echo "✅ 参数卡未导出"
 test -e claude/skills/chinese-official-drafting/scripts/check_params.py \
   && echo "⚠ check_params.py 被导出，违反 LG 许可" || echo "✅ 自检脚本未导出"
-grep -rn "lieflat\|LG 参数\|参数卡\|check_params\|文种结构硬约束" claude/skills/chinese-official-drafting/ \
+grep -rn "lieflat\|LG 参数\|参数卡\|check_params\|文种结构" claude/skills/chinese-official-drafting/ \
   && echo "⚠ 残留 LG 引用，须清理后再 push" || echo "✅ 无 LG 残留"
 ```
 

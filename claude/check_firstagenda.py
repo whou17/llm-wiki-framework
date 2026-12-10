@@ -6,11 +6,11 @@
     python3 .claude/check_firstagenda.py <文件.md>
 
 设计原则与 gongzhonghao-tuiwen/scripts/aigc_detect.py 一致：
-脚本只取证、不裁决。输出五组信号的实测值与证据行，是否修改由核稿人
-结合语境判断（引语原文照录、官方文件名内连接符等属合法例外）。
+脚本只取证、不裁决。2026-12-10 起按 schema/8.writing-freedom.md 分四级：
+HARD = 数据/政治/引文/部署/交付；SOFT/INFO = 风格与结构，只提示不判错。
 
-信号来源：schema/4a.pattern-first-agenda.md v1.8 自检清单与
-schema/4.writing-guide.md §三-A 去AI味语言规范。
+信号来源：schema/4a.pattern-first-agenda.md v2.0 自检清单、
+schema/4.writing-guide.md §三-A 去AI味语言规范、schema/8 写作硬软分层。
 """
 import re
 import sys
@@ -89,7 +89,7 @@ def main():
     print(f"正文汉字 {hanzi} 个，有效行 {len(lines)} 行\n")
 
     # A. 称谓与政治规范
-    print("## A. 称谓与政治规范")
+    print("## A. 称谓与政治规范 [HARD]")
     bare_ctx = []
     for m in re.finditer("总书记", body):
         if body[max(0, m.start() - 3):m.start()] != "习近平":
@@ -107,7 +107,7 @@ def main():
     print()
 
     # B. 标点
-    print("## B. 标点")
+    print("## B. 标点 [导出 docx 前 HARD / md 草稿 SOFT]")
     dash_lines = [ln.strip()[:40] for ln in lines if "—" in ln]
     print(f"破折号/连接号行: {len(dash_lines)}（官方文件名年份区间属合法例外，须逐行确认）")
     for h in dash_lines[:5]:
@@ -128,11 +128,11 @@ def main():
     print()
 
     # C. AI 腔句式
-    print("## C. AI 腔句式（逐项取证）")
+    print("## C. AI 腔句式 [SOFT]")
     for label, pat in BANNED_PATTERNS:
         hits = evidence(lines, pat)
         cnt = len(re.findall(pat, body))
-        flag = "✓" if cnt == 0 else "✗"
+        flag = "✓" if cnt == 0 else "·"
         print(f"{flag} {label}: {cnt} 处")
         for h in hits:
             print(f"    - {h}")
@@ -142,9 +142,15 @@ def main():
     print()
 
     # D. 讲话体结构与引语纪律
-    print("## D. 结构与引语纪律")
-    h3 = len(re.findall(r"^### ", body, re.M))
-    print(f"三级标题 ###: {h3}（领导讲话体应为 0，用自然段推进）")
+    print("## D. 结构与引语纪律 [引文 HARD / 结构 INFO]")
+    # 去掉 Markdown 前缀再数中文标题，避免 ## 一、和 ### （一）漏计
+    plain_lines = [re.sub(r"^\s*#{1,6}\s*", "", ln) for ln in body.split("\n")]
+    h1 = sum(1 for ln in plain_lines if re.match(r"^[一二三四五六七八九十]+、", ln))
+    h2 = sum(1 for ln in plain_lines if re.match(r"^（[一二三四五六七八九十]+）", ln))
+    h3 = sum(1 for ln in plain_lines if re.match(r"^\d+[．.]\D", ln))
+    md_h3 = len(re.findall(r"^### (?!（)", body, re.M))
+    print(f"一级标题: {h1}；二级标题: {h2}（可用，层级由内容决定）")
+    print(f"三级标题（数字型）: {h3}；Markdown ### 另行计数: {md_h3}（通常0；若用须为实质判断）")
     scholar = evidence(lines, SCHOLAR_QUOTE.pattern)
     print(f"学者指名直接引语模式: {len(re.findall(SCHOLAR_QUOTE, body))} 处（学者观点只能化用）")
     for h in scholar:
@@ -152,7 +158,7 @@ def main():
     print()
 
     # E. 部署性弱信号（铁律第 4 条：讲话不部署具体工作）
-    print("## E. 部署性弱信号（核稿人判断是否越界为工作安排）")
+    print("## E. 部署性弱信号 [第一议题 HARD]")
     dept_hits = evidence(lines, DEPT_PATTERN.pattern)
     print(f"责任部门名出现: {len(re.findall(DEPT_PATTERN, body))} 处")
     for h in dept_hits[:5]:
@@ -164,11 +170,12 @@ def main():
     pct = re.findall(PERCENT, body)
     print(f"百分比/百分点: {len(pct)} 处 {pct[:5] if pct else ''}")
     list_cnt = len(re.findall(LIST_WORDS, body))
-    print(f"一是/二是清单词: {list_cnt} 处（讲话体宜用自然段，密集清单是方案腔）")
+    print(f"一是/二是清单词: {list_cnt} 处（分析性枚举可用；若后接责任部门/时间节点/指标，才按部署信号处理）")
     print()
 
     print("## 结论")
-    print("脚本只取证不裁决。✗ 项与 E 组信号须逐条结合语境判断；")
+    print("HARD：A（称谓/政治）、D 引文、E 部署越界；B 标点在导出 docx 前为 HARD。")
+    print("SOFT/INFO：C（AI 腔）、一级/二级标题、标点/句长等风格项，只提示不判错。")
     print("引语原文照录、官方文件名内符号、主持词程序语言属合法例外，不计为问题。")
 
 

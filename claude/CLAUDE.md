@@ -6,12 +6,12 @@ tags:
   - "#办学基本信息"
 last-updated: 2026-11-04
 type: master-guide
-version: v6.8
+version: v6.9
 ---
 
 # LLM Wiki 总控工作指引
 
-**版本**: v6.8 (2026-11-04)
+**版本**: v7.1 (2026-12-10)
 **目标**: 精准触发、分层执行、自检驱动
 
 ---
@@ -43,7 +43,6 @@ version: v6.8
 - `HARD LIMIT` ❌ 简化政策表述（制度定位句式必须原文照录）
 - `HARD LIMIT` ❌ 删除 source 原文所载内容（本约束针对**摄入动作**，不约束 wiki 页面后续重写；页面重写允许同源去重、内容迁移、无源内容归档，但不得丢失任何 source 承载的信息。作用域界定见 §四-C）
 - `HARD LIMIT` ❌ 将他校经验混淆为本校做法
-- `HARD LIMIT` ❌ 用表格输出文字材料（如政策原文的大段叙述）
 
 ### L2-关键
 
@@ -51,6 +50,7 @@ version: v6.8
 - `CRITICAL` 写入 wiki 前必须先 Read 目标文件的最新内容
 - `CRITICAL` 制度定位句式（"把...作为..."等）必须原文照录+条文编号
 - `CRITICAL` 执行任何步骤前，必须先确认是否需要读取关联 schema 文件
+- `CRITICAL` 政策学习有官方解读件（答记者问/政策解读/发布会实录）时，必须先读解读提取六项基本点，再回正本核"意思、程度、数量"
 - `CRITICAL` sync-log.py 运行结果必须逐一处理，不得批量跳过
 
 ### L3-重要
@@ -59,6 +59,15 @@ version: v6.8
 - `IMPORTANT` source 去重：已存在的来源不重复添加
 - `IMPORTANT` 齐鲁师范学院稳定层 ≤120 行，年度层 40% 原文；事件层（周大事记）为条目式知识提取，非原文摘录
 - `IMPORTANT` 标签双向一致：tag-index ↔ wiki/concepts/
+
+### 规则放置与单一真相源（全局工作模式）`CRITICAL`（2026-12-10）
+
+> **一条规则只写一处，其他地方只写指针。**
+
+1. **分级**：管数据、政治、来源、交付 → HARD；管结构、标题、句式、修辞、篇幅 → GUIDELINE（默认，不判错）。完整清单见 [[8.writing-freedom|schema/8]]，此处不复制。
+2. **放置**：严重度在 `schema/8`；体裁骨架在 `schema/4x`；执行动作在 `.claude/skills/*/SKILL.md`；工具判据在脚本。不得跨层复制同一判据。
+3. **改一处**：判据变更只改权威处，其余文件改链接。发现两处各写一套时，保留最权威一处，另一处改为指针。
+4. **审计**：大改后跑 `python3 .claude/rule_audit.py` 查误标；重复表述按 `schema/8` 人工对照。
 
 ---
 
@@ -97,24 +106,25 @@ version: v6.8
 | "查/调取/关于" | → 执行 Knowledge-OUT 流程 | 调取已有知识 |
 | "健康检查" | → 执行 Knowledge-LINT 流程 | 矛盾/时效/孤立/缺口检测 |
 | "制度梳理" | `python3 .claude/policy-organize.py` | 制度文件分类、去重、重命名 |
+| "md质检"/"制度文件清洗"/"清洗md" | `python3 .claude/md-quality.py` | 审计/机械清洗/PDF重排/入库闸门；A/B 可入库，C 仅作背景，D 拒收 |
 | "齐鲁师范学院"入库 | → 追加到 [[机构-齐鲁师范学院]] | 实体丰富 |
 | "调整格式"/"docx格式"/"标准格式" | → 执行 docx-gongwen-formatter skill（`.claude/skills/docx-gongwen-formatter/`；源定义同 `.claude/agents/docx-formatter.md`）(macOS) | docx公文格式调整+修订。云服务器(Hermes)直接用 pandoc 双向转换 |
 | "框架同步"/"汇总上传"/"同步框架" | → 执行 framework-sync skill（`.claude/skills/framework-sync/`；源定义同 `.claude/agents/framework-sync.md`） | 工作流汇总→llm-wiki-framework→GitHub；含画像脱敏闸门 + LG 许可闸门 |
-| "读取PDF"/"读取Word"/"读长文档"/"提取文档内容" | → 执行 doc2text skill（`claude/skills/doc2text/`） | 硬规则：任何 .pdf/.docx 原件禁止直接 Read（当前接入点不支持 messages.content.type=document，直接 Read 被服务端拒收）；先经 `scripts/doc2text.py` 转纯文本，再以 text 块读取；Knowledge-IN Step 2-A 格式转换主用此流程，扫描件走 Step 2-C OCR |
-| "撰写评论"/"评论撰写"/"写评论" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4b范式×画像组合（默认作者，可指定）→研究立意→三层成文≤1400字→存synthesis |
-| "撰写第一议题"/"写表态发言" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4a范式×画像组合（默认党委书记画像，可指定）→三段式成文→存synthesis。简短表态发言走4a范式；成体系公文/讲话稿/学习计划走 chinese-official-drafting skill |
-| "撰写立项申请书"/"科研立项书" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4c范式（`schema/4c.pattern-立项申请书.md`）→A/B两表制、匿名规则、课题论证五部分→存synthesis |
-| "撰写X，以Y的视角切入" | → 执行写作总流程（`schema/4.writing-guide.md` §一） | 4x范式 + Y画像（画像不锁定体裁，见`schema/5.persona-guide.md`） |
-| "撰写报告"/"写工作总结"/"写自查报告" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4d范式（`schema/4d.pattern-报告撰写.md`）→部门主体、三段收口（成效/不足/下一步）→数据底稿随稿→存synthesis |
-| "撰写书稿"/"写章节"/"改书稿" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4e范式（`schema/4e.pattern-书稿撰写.md`）→两阶段（框架构思七问→文风修订去AI味）→存synthesis |
+| "撰写评论"/"评论撰写"/"写评论" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4b范式×画像组合（默认作者，可指定）→研究立意→按论点展开→人民论坛投稿上限 1400 字→存synthesis |
+| "撰写第一议题"/"写表态发言" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4a范式×画像组合（默认党委书记画像，可指定）→先定核心判断，结构由内容决定（不固定三段式/第一第二）→存synthesis。简短表态发言走4a范式；成体系公文/讲话稿/学习计划走 chinese-official-drafting skill |
+| "撰写立项申请书"/"科研立项书" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4c范式（`schema/4c.pattern-立项申请书.md`）→A/B两表（评审格式）、匿名规则→存synthesis |
+| "撰写X，以Y的视角切入" | → 执行写作总流程（`schema/4.writing-guide.md` §一） | 4x范式 + Y画像（画像不锁定体裁、不规定格式，见`schema/5.persona-guide.md`） |
+| "撰写报告"/"写工作总结"/"写自查报告" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4d范式（`schema/4d.pattern-报告撰写.md`）→部门主体、成效与不足并写→数据底稿随稿→存synthesis |
+| "撰写书稿"/"写章节"/"改书稿" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4e范式（`schema/4e.pattern-书稿撰写.md`）→两阶段流程（框架构思、文风修订）→存synthesis |
 | "形势研判"/"对比分析"/"机遇挑战研判" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4f范式（`schema/4f.pattern-形势研判.md`）→事实底座表先行、事实与判断分离、结论落三档→存synthesis |
-| "撰写推文"/"撰写随笔"/"写公众号"/"改写成推文"/"写政策寻迹"/"写随笔两三言"/"写随笔"/"推文选题"/"推文审校"/"推文去AI味" | → 执行 gongzhonghao-tuiwen skill（`.claude/skills/gongzhonghao-tuiwen/`） | 三段工作流：立意（锁立足点→用好本库素材→政策热点四问→抠观点八动作→学界语言收口）→搭骨（五套骨架变体＋解剖四型＋反套路闸门）→落笔（引用表达轮换＋逻辑腔清除＋语言DNA二十一条）；收稿前过数据核验硬闸门。体裁范式见 `schema/4g.pattern-媒体推文.md`（v1.2，篇幅不设区间）。**"撰写推文""撰写随笔"类措辞即启动本技能**（2026-10-12 用户明确约定，不必等用户点明板块） |
-| 任何人物修改稿/讲话摄入 | → 执行画像构建/反哺闭环（`schema/4.writing-guide.md` §五-A + `schema/5.persona-guide.md`） | 对比增删改→建/更新人物画像（信号入时间轴+特征项）→联动对应范式 |
-| "更新XX画像"/"画像演进" | → 执行 persona-evolution skill（`.claude/skills/persona-evolution/`） | 画像演进（消费层）：增量刷新关注侧重快照 + 跨域提炼稳定思维特征，证据分档写入画像摘要；素材积累源于 qlnu 画像搜罗 + 反哺闭环A |
+| "撰写推文"/"撰写随笔"/"写公众号"/"改写成推文"/"写政策寻迹"/"写随笔两三言"/"写随笔"/"推文选题"/"推文审校"/"推文去AI味" | → 执行 gongzhonghao-tuiwen skill（`.claude/skills/gongzhonghao-tuiwen/`） | 三段工作流：立意（锁立足点→用好本库素材→政策热点四问→抠观点八动作→学界语言收口）→搭骨（五套骨架变体＋解剖四型＋反套路闸门）→落笔（引用表达轮换＋逻辑腔清除＋语言DNA二十一条）；收稿前过数据核验硬闸门。体裁范式见 `schema/4g.pattern-媒体推文.md`（v1.3，篇幅不设区间）。**"撰写推文""撰写随笔"类措辞即启动本技能**（2026-10-12 用户明确约定，不必等用户点明板块） |
+| 任何人物修改稿/讲话摄入 | → 素材留档（`schema/4.writing-guide.md` §五-A + `schema/5.persona-guide.md`） | 对比增删改→语言样本/素材档案留档→联动对应范式；**不自动改画像**，画像仅在用户明确"更新XX画像"时刷新 |
+| "更新XX画像"/"画像精炼" | → 执行 persona-evolution skill（`.claude/skills/persona-evolution/`） | 手动刷新"基本信息／主要关切／管理思维"三层；只在用户明确指令时运行，不采周新闻、不建时间轴、不自动更新 |
 | 新体裁材料入库（如"科研立项书"） | → 执行范式新建闭环（`schema/4.writing-guide.md` §五-B） | 提炼共性→新建schema/4x范式页→路由表加一行 |
 | "举一反三"/"文献抽象提炼"/"通读文献丰富" | → 执行 literature-abstraction skill（`.claude/skills/literature-abstraction/`） | 契合点识别→核心问题抽象→思路启发→内容维度拓展→原创表达；把文献问题域转化为研究建构，研究内容板块不直接引用（引用留研究现状） |
-| "改稿反哺"/"我改了稿子"/"提取改稿痕迹" | → gongzhonghao-tuiwen 改稿反哺闭环（技能文末） | edit_feedback.py 提取→人工归类→[[推文改稿痕迹台账]]→满3次或30天汇总反哺语言DNA/画像；仅交回改稿时触发 |
+| "改稿反哺"/"我改了稿子"/"提取改稿痕迹" | → gongzhonghao-tuiwen 改稿反哺闭环（技能文末） | edit_feedback.py 提取→人工归类→[[推文改稿痕迹台账]]→满3次或30天汇总反哺语言DNA（画像不自动改，仅用户指令时刷新）；仅交回改稿时触发 |
 | "测AI味"/"AIGC判定"/"这篇AI味重不重" | → gongzhonghao-tuiwen `scripts/aigc_detect.py` | 五组信号取证＋参考档位，脚本只取证不裁决；判定规范见 references/05 |
+| "读取PDF"/"读取Word"/"读长文档"/"提取文档内容" | → 执行 doc2text skill（`.claude/skills/doc2text/`） | 硬规则：任何 .pdf/.docx 原件禁止直接 Read（当前接入点不支持 messages.content.type=document，直接 Read 被服务端拒收）；先经 `scripts/doc2text.py` 转纯文本，再以 text 块读取；Knowledge-IN Step 2-A 格式转换主用此脚本，扫描件走 Step 2-C OCR |
 
 ---
 
@@ -185,6 +195,19 @@ version: v6.8
    ├─ ❌ 降级方案：图片质量过低导致 OCR 失败 → 标记为"待人工处理"，不删除原文件
    └─ ✅ 完成标准：输出文件 ≥10 行正文
 
+[Step 2-D] md 质量闸门 ← 每个待学习文件 `CRITICAL`
+   ├─ 审计: python3 .claude/md-quality.py audit --scope <文件/目录>
+   ├─ 乱码/无关字节（PUA、控制符、零宽、HTML、base64、导航版权残留）→
+   │   python3 .claude/md-quality.py fix --scope <文件> --apply
+   ├─ PDF 派生件（带"## 页面"、标点错位、汉字间空格）→
+   │   python3 .claude/md-quality.py reflow --scope <文件> --apply（字符守恒失败则拒绝写入）
+   ├─ 门禁: python3 .claude/md-quality.py gate <文件>
+   │   ├─ 0（A/B）→ 进入 Step 3
+   │   ├─ 2（C：版式疑点/待核符号）→ 回源重取或人工核对；未核前仅作背景，禁止引用具体数据
+   │   └─ 3（D：Fatal）→ 拒收，重新抓取/转换
+   ├─ ⛔ 禁止绕过闸门把带乱码/HTML/base64/分页标记的 md 直接送入 Step 4
+   └─ ✅ 完成标准：gate 返回 0；变换记录在 .claude/md-quality-ledger.json
+
 [Step 3] 讨论确认 ← 每个待学习文件 `IMPORTANT`
    ├─ AI 列出核心要点（3-5条）
    └─ 用户确认或调整重点方向
@@ -200,14 +223,16 @@ version: v6.8
    □ 文件类型识别正确？政策类/案例类/学术类三者互斥
    □ 制度定位句式已用正则（把.*作为、把.*放在、以.*为）全文检索？
    □ miyo 已按核心命题检索，取回 3 至 5 条既有页作前文本基准？（挂载点见 schema/3 §语义检索挂载）
+   □ 有官方解读件时，已先读并提取六项基本点？回正本已核对"意思、程度、数量"？
 
-   ├─ 政策类（含本校） → 政策学习法（5步：抓总→拆块→提炼→主要精华→行动清单）
+   ├─ 政策类（含本校） → 政策学习法（解读先行＋5步：抓总→拆块→提炼→主要精华→行动清单）
+   │   ├─ ⭐ `CRITICAL` 有官方解读件（答记者问/政策解读/发布会实录）时，先读解读提取六项基本点（背景意义/主要特点/目标/重点任务/部署/具体解释），再按解读提及的重点回正本核"意思、程度、数量"；解读转述与正本原句分标出处
    │   └─ ⭐ `HARD LIMIT` 必须收录"把...作为..."等制度定位句式（原文照录+条文编号），表达"什么等于什么"的根本判断
    ├─ 典型案例 → 案例拆解法（四问+双写）
    └─ 学术文章 → 观点萃取法（3步：观点→论据→趋势信号）
 
    示例：
-   ✅ CORRECT: 文件是《教育部2026年工作要点》→ 政策学习法 → 5步全部执行（含行动清单）
+   ✅ CORRECT: 文件是《关于深入推进基础教育高质量发展的意见》＋教育部负责人答记者问 → 先读答记者问提取六项基本点，再回正本逐条核"意思、程度、数量" → 5步全部执行（含行动清单）
    ❌ INCORRECT: 文件是《教育部2026年工作要点》→ 观点萃取法 → 错误原因：政策文件应走政策学习法，不是观点萃取法
    ✅ CORRECT: 文件是《顾明远：师范院校当更有作为》→ 观点萃取法 → 3步执行（含趋势信号）
 
@@ -249,7 +274,8 @@ version: v6.8
 | Step 2-A (pdf→md) | `pdfplumber` 提取文字 | 无文字层（扫描件） | 走 Step 2-C OCR 流程 |
 | Step 2-B (链接→md) | `defuddle parse` | 验证墙 / 返回码≠0 | `WebSearch` 搜索文章标题补充内容 |
 | Step 2-C (OCR) | Vision 框架逐 chunk OCR | 图片质量过低 | 标记"待人工处理"，保留原文件 |
-| Step 4 (政策提取) | 5 步完整流程 | 文件过长(>500 行) | 抓总→拆块→选重点板块提炼，其余概述 |
+| Step 4 (政策提取) | 解读先行 + 5 步完整流程 | 文件过长(>500 行) | 抓总→拆块→选重点板块提炼，其余概述 |
+| Step 4 (政策解读) | 先读官方解读件 | 无官方解读件 | 直接从正本走 5 步；背景检索官方发布会/权威报道并标来源，不臆造"背景/特点" |
 | Step 4 (案例拆解) | 四问+双写 | 案例信息不全（缺背景/缺成效） | 已有信息正常提取，缺失字段标注"原文未提供" |
 | Step 5 (存储) | 写入 wiki 目标文件 | 目标文件被锁定/不可写 | 先写入临时文件，通知用户手动合并 |
 | Step 1/4/5 检索 | `miyo-search` 语义检索（挂载点与取用规范见 `schema/3.structured-learning.md` §语义检索挂载） | 脚本报错或返回 0 条 | 退 Grep 关键词检索 → 换同义词重试 → 声明"库内无此素材"，不凭记忆补写 |
@@ -341,8 +367,8 @@ version: v6.8
 
 ```
 [L1] 工作流资产静态一致性：画像状态三方对齐（schema/4↔schema/5↔人物页）/ 范式库完整性 / 触发映射同步 / tag-proposal 提案积压
-[L2] 画像质量：画像 7 维完整性 / 升级机会检测（基本信息→≥2篇升级）/ 时效性 / 画像-源材料一致性
-[L3] 写作产出一致性：范式-产出一致 / 画像-产出一致（"像他说话"复检）/ 反哺闭环执行审计（人物页时间轴/特征项是否实际追加）
+[L2] 画像质量：三层完整性（基本信息/主要关切/管理思维）/ 素材档案链接 / 时效性（不自动提示更新）/ 画像-源材料一致性
+[L3] 写作产出一致性：范式-产出一致（体裁与内容逻辑，不以固定段式为判据）/ 画像-产出一致（立意与主要关切、管理思维相符，不以"像他某篇讲话结构"为判据）/ 素材留档审计（讲话/修改稿是否留档而非自动改画像）/ 硬软分层审计（HARD 只含数据/政治/来源/交付；风格项按 schema/8）
 [L4] 元数据导航：统计信息对齐 / 索引断链检测 / 工作流文件可发现性 / 页面规模监控（>300行）
 ```
 
@@ -361,9 +387,11 @@ version: v6.8
 🔴 L1-HARD LIMIT  ❌ 删除 source 原文所载内容（针对摄入动作；页面后续重写允许同源去重、内容迁移、无源内容归档，不得丢失 source 承载的信息，作用域见 §四-C）
 🔴 L1-HARD LIMIT  ❌ "幻想"（捏造不在原文中的表述）
 🟠 L2-CRITICAL    ❌ 简化齐鲁师范学院内容（应40%原文入库）
-🔴 L1-HARD LIMIT  ❌ 表格输出文字材料
 🔴 L1-HARD LIMIT  ❌ 将他校经验混淆为本校做法
+🔴 L1-HARD LIMIT  ❌ 用画像规定材料格式（画像只提供立意/关切/思维；结构、段式、领起词由内容与体裁决定）
 ```
+
+> **风格默认（GUIDELINE，不判错）**：结构、标题、句式、修辞、篇幅、个人语言偏好等按 [[8.writing-freedom|schema/8]] 处理；用户点名"这篇要严"时，相关项临时升为 HARD。
 
 ---
 
@@ -403,7 +431,7 @@ version: v6.8
 - ✅ 任务指标对照（序号+核心要点+责任单位+关键词）
 - ✅ 三层分流对照（层级+目标文件+内容范围+更新频率）
 - ✅ 降级路径对照（步骤+主方案+失败条件+降级方案）
-- ❌ `HARD LIMIT` 禁止：用表格输出文字材料（如政策原文的大段叙述）
+- ⚠ `GUIDELINE`：政策原文的大段叙述不宜表格化（会割裂语义）；数据对照、指标表可用表格（2026-12-10 由 HARD 降为 GUIDELINE）
 
 ### 板块标题规范
 - 使用 `## 板块名`（二级标题）作为 wiki 页面的板块分隔
@@ -470,6 +498,7 @@ version: v6.8
 
 ```
 □ L1 原文表述完整保留？
+□ L2 有官方解读件时已先读解读（六项基本点），并回正本核"意思/程度/数量"？
 □ L1 制度定位句式原文收录（附条文编号）？
 □ L1 无"幻想"内容？
 □ L1 标签来自 tag-index.md？
@@ -496,6 +525,7 @@ version: v6.8
 | 撰写/审校公众号推文 | `.claude/skills/gongzhonghao-tuiwen/SKILL.md` ＋ `schema/4g.pattern-媒体推文.md` | 技能管执行动作（立意/搭骨/落笔），范式页管体裁骨架与公开稿边界；含数据核验硬闸门 |
 | 写作中调取素材 / 检索知识库 | `schema/4.writing-guide.md` §二-A | 检索三通道分工、六要素、按产出类型分级调用（Step 4 展开） |
 | 跑回归验收 / 判断某批调整是否劣化 | `schema/7.acceptance-cases.md` | 六类产出 18 题固定问句与判定细则 |
+| 判断一条写作规则是硬还是软 / 审校风格问题 | `schema/8.writing-freedom.md` | 硬闸门与创作自由分级、四级信号、规则日落 |
 | 页面重写 / 内容迁移前确认可做什么 | 本文件 §四-C | 原文保护硬限制的作用域界定（允许同源去重、内容迁移、无源归档） |
 | 写入 wiki 页面 | 目标 wiki 文件（Read 最新内容） | 避免覆盖已有内容、避免重复写入 |
 | 查看 frontmatter 规范 | `schema/1.frontmatter-spec.md` | YAML 格式标准 |
@@ -503,6 +533,7 @@ version: v6.8
 | 了解知识库整体结构 | `schema/0.index.md` | 目录结构和流程入口 |
 | 查询操作历史 | `wiki/log.md`（用 grep 按需查询） | 避免重复操作 |
 | 运行增量检测 | `python3 .claude/sync-log.py` | 检测 raw 目录变化 |
+| 清洗/判断制度 md 能否入库 | `.claude/md-quality.py` ＋ `schema/3.structured-learning.md` §md 质量闸门 | 审计、机械清洗、PDF 重排、A/B/C/D 分级与 gate 规则 |
 | 调整 docx 格式 | `.claude/skills/docx-gongwen-formatter/SKILL.md` | 完整工作流（6步+复检）；源定义 `.claude/agents/docx-formatter.md` |
 | 同步框架到 GitHub | `.claude/skills/framework-sync/SKILL.md` | 扫描→导出→README→提交推送；源定义 `.claude/agents/framework-sync.md` |
 
@@ -573,13 +604,13 @@ print('run 首尾残留空白:', len(bad), bad[:5] if bad else '')"
 |------|---------|------|
 | 稳定层 | wiki/entities/机构-齐鲁师范学院.md | 概况、定位、战略、党建体系、文化、分工 |
 | 年度层 | wiki/entities/本校-年度工作要点-YYYY.md | 年度任务指标（每年一个文件） |
-| 事件层 | wiki/synthesis/学校大事记-YYYY-QN-第Www周.md | 官网"师院要闻"周摄取：重大成果/重点任务/重要工作条目（qlnu-news-archive skill v4.0 产出，周更） |
+| 事件层 | wiki/synthesis/学校大事记-YYYY-QN-第Www周.md | 官网"师院要闻"周摄取：重大成果/重点任务/重要工作条目（qlnu-news-archive skill v5.0 产出，周更；不写人物画像） |
 
 **分流判断**:
 - 校情基本数据、122N体系、君子文化等框架 → 稳定层
 - 年度任务指标、工作要点 → 年度层
 - 会议讲话原文、年度成效统计 → 事件层（大事记条目式，非原文摘录）
-- ⭐ **官网"师院要闻"新闻不走三层分流**：由 qlnu-news-archive skill v4.0 自动摄取——大事件 → 周大事记条目；书记/校长画像信号 → 人物页时间轴（详见该 skill 与 `wiki/entities/人物-XX.md`）
+- ⭐ **官网"师院要闻"新闻不走三层分流**：由 qlnu-news-archive skill v5.0 自动摄取——大事件 → 周大事记条目；**不写人物页、不采画像信号**。人物画像只保留"基本信息／主要关切／管理思维"三层，仅按用户明确指令刷新（详见该 skill 与 `wiki/entities/人物-XX.md`）
 
 **提取比例** `IMPORTANT`: 稳定层精简（≤120行），年度层40%，事件层60%
 

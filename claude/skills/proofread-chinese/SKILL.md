@@ -6,6 +6,8 @@ tags: [proofread, review, chinese, politics, education, party]
 
 # 审校（中文稿件）
 
+> **边界（2026-12-10，见 schema/8）**：本 skill 只管政治表述、人物身份、错别字、引文准确等硬伤；**不判结构、标题层级、句式风格**。风格问题按 `schema/8.writing-freedom.md` 提示，不判错。
+
 ## 触发条件
 
 用户给出中文文本，要求"审校"、"校对"、"检查"、"review"、"润色"、"看一下这段"等表述，且文本涉及以下任一场景：

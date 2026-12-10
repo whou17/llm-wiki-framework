@@ -41,6 +41,8 @@ flowchart TD
         DOCXV["docx-validate.sh<br/>导出验证脚本"]
         SPEC["check-spec-sync.py<br/>规范一致性校验"]
         ACC["run-acceptance-cases.sh<br/>回归验收跑分"]
+        MDQ["md-quality.py<br/>md 质量闸门"]
+        RULE["rule_audit.py<br/>规则硬软分层审计"]
     end
 
     subgraph Agents["🤖 Agent 层 (claude/agents/)"]
@@ -70,6 +72,7 @@ flowchart TD
         S7["5.persona-guide.md<br/>人物画像建模"]
         S8["6.lint-guide.md<br/>健康检查规范"]
         S9["7.acceptance-cases.md<br/>回归验收样例集"]
+        S10["8.writing-freedom.md<br/>写作硬闸门与创作自由"]
     end
 
     subgraph Pipeline["⚙️ 工作流"]
@@ -120,8 +123,13 @@ flowchart TD
     K_WRITE --> S5
     K_WRITE --> S6
     K_WRITE --> S7
+    K_WRITE --> S10
     K_LINT --> S8
     K_LINT --> S9
+    K_IN --> MDQ
+    MDQ --> K_IN
+    RULE --> S10
+    RULE --> S8
     ACC --> S9
     SPEC --> S8
     AG_DOCX --> DOCXV
@@ -143,13 +151,15 @@ flowchart TD
 
 | 层 | 目录 | 职责 | 关键文件 |
 |---|------|------|---------|
-| **控制层** | `claude/` | 定义 LLM 行为的自然语言工作指引 + 工具脚本 | `CLAUDE.md`, `sync-log.py`, `policy-organize.py`, `docx-formatter.py`, `docx-validate.sh`, `check-spec-sync.py`, `run-acceptance-cases.sh` |
+| **控制层** | `claude/` | 定义 LLM 行为的自然语言工作指引 + 工具脚本 | `CLAUDE.md`, `sync-log.py`, `policy-organize.py`, `docx-formatter.py`, `docx-validate.sh`, `check-spec-sync.py`, `run-acceptance-cases.sh`, `md-quality.py`, `rule_audit.py`, `check_firstagenda.py` |
 | **Agent 层** | `claude/agents/` | 可复用的领域 Agent 定义，每个 Agent 封装完整工作流 | `docx-formatter.md`, `framework-sync.md` |
 | **技能层** | `claude/skills/` | 自研方法论技能（公文起草/文献抽象/中文审校/真实严谨/画像演进/知识压缩/长文档转纯文本）＋工作流技能 | `chinese-official-drafting`, `literature-abstraction`, `proofread-chinese`, `seek-truth`, `persona-evolution`, `vault-compact`, `docx-gongwen-formatter`, `framework-sync`, `doc2text` |
-| **规范层** | `schema/` | 规则标准，不包含知识内容 | 16 个 .md 规范文件（含写作七范式/画像/健康检查/回归验收） |
+| **规范层** | `schema/` | 规则标准，不包含知识内容 | 17 个 .md 规范文件（含写作七范式/画像/健康检查/回归验收/写作硬软分级） |
 | **数据层** | `raw/` + `wiki/` | 原始语料（不可变）+ 知识萃取（可写）| 用户按需填充 |
 
 核心思路：**控制层告诉 LLM 做什么，Agent 层封装怎么做，规范层约束标准，数据层是操作对象。**
+
+> 注：`gongzhonghao-tuiwen`（公众号推文）、`qlnu-news-archive`（特定机构新闻归档）等**个人工作流技能不随框架分发**；`CLAUDE.md` 触发词表中仍保留其入口，仅供个人环境参考，按本仓库目录查找会落空。Anthropic 官方/第三方 skill（docx/pdf/defuddle 等）因授权限制亦不随框架导出。
 
 ---
 
@@ -191,6 +201,11 @@ flowchart TD
 | 第一议题 AI 味取证 | `check_firstagenda.py` 五组信号量化取证（称谓/标点/AI腔/引语纪律/部署信号），只取证不裁决 | v6.11 |
 | 句长呼吸感 | `schema/4` §三-A-2 句长节奏六指标（最长句/长短交替率/波动度），配 `breath-writing` 检测 | v6.11 |
 | docx/pdf 读取安全 | `doc2text` skill（任何 .pdf/.docx 原件禁止直接 Read，先转纯文本再读） | v6.11 |
+| 写作硬软分级 | `schema/8` 写作硬闸门（数据/政治/来源/交付）与创作自由（结构/标题/句式/修辞/篇幅）+ 四级信号；规则分级唯一权威 | v7.0 |
+| 规则单一真相源 | `schema/8` 分级 + `rule_audit.py` 误标审计；一条规则只写一处，其余写指针 | v7.0 |
+| md 质量闸门 | `md-quality.py` 五级信号审计（PUA/控制符/HTML/base64/版式）+ 机械清洗 + PDF 重排 + A/B/C/D 入库分级（Step 2-D） | v7.0 |
+| 政策解读先行 | `schema/3` v4.2 政策学习前置第 0 步（有官方解读件先读解读提取六项基本点，再回正本核"意思/程度/数量"） | v7.0 |
+| 第一议题结构自由 | `schema/4a` v2.1 结构不设固定骨架、由内容决定；画像只管主要关切/管理思维，不规定格式 | v7.0 |
 
 ---
 
@@ -207,6 +222,9 @@ your-knowledge-base/
 │   ├── docx-validate.sh    ← docx 导出后验证脚本
 │   ├── check-spec-sync.py  ← 规范版本/引文条数一致性校验
 │   ├── run-acceptance-cases.sh ← 回归验收样例批量跑分
+│   ├── md-quality.py       ← md 质量审计/机械清洗/PDF 重排/入库闸门
+│   ├── rule_audit.py       ← 规则硬软分层与重复句审计
+│   ├── check_firstagenda.py ← 第一议题 AI 味与合规取证
 │   ├── agents/             ← Agent 定义
 │   │   ├── docx-formatter.md  ← 公文格式调整 Agent
 │   │   └── framework-sync.md  ← 框架同步 Agent
@@ -235,6 +253,7 @@ your-knowledge-base/
 │   ├── 5.persona-guide.md      ← 人物画像建模标准
 │   ├── 6.lint-guide.md         ← 健康检查规范（五层 L0-L4）
 │   ├── 7.acceptance-cases.md   ← 回归验收样例集（18 题固定问句）
+│   ├── 8.writing-freedom.md    ← 写作硬闸门与创作自由度（规则分级唯一权威）
 │   └── 4.domain-extension-example.md ← 领域扩展模板
 ├── templates/              ← 本框架：初始化模板
 │   └── wiki-directory-structure.md
@@ -274,7 +293,8 @@ Step 1: 文件诊断
 Step 2: 格式预处理（仅异常状态文件）
    ├─ .docx/.pdf → 转换为 .md
    ├─ 链接壳 → defuddle 提取网页正文
-   └─ 图片型 → OCR 提取文字
+   ├─ 图片型 → OCR 提取文字
+   └─ md 质量闸门 (Step 2-D)：md-quality.py 审计→清洗→重排→gate（A/B 入库，C 仅背景，D 拒收）
 
 Step 3: 讨论确认
    └─ AI 列出 3-5 条核心要点，用户确认方向
@@ -396,6 +416,7 @@ Step 3 导出后 — 解包 XML 检查（grep 行间距 exact / 全角引号实�
 - **画像使用边界**: 复用画像的思维/侧重/话语（"像X那样想问题"），非以其名义/第一人称代笔（讲话稿类除外）
 - **引文纪律七条** `CRITICAL`: CLAUDE.md §九 —— 加引号=原文照录、数据保留限定条件、跨场合语境标注、转引标注出处、政策归属准确、无源数据即废、领导人称谓用全称（不简称"总书记"）
 - **去AI味规范**: `schema/4` §三-A 九项清单（破折号清零/句式去模板/动词去同质化/意象词收敛/升华腔克制/引号节制等）
+- **硬软分级** `v7.0`: 写作硬闸门只含数据/政治/来源/交付，结构/标题/句式/修辞/篇幅属创作自由（`schema/8` 为唯一权威，`rule_audit.py` 审计误标）
 
 ---
 
@@ -614,11 +635,11 @@ MIT License. 自由使用，自由修改。
 
 | 指标 | 数据 |
 |------|------|
-| 核心脚本 | 6 个 Python/bash 脚本 (sync-log.py + policy-organize.py + docx-formatter.py + docx-validate.sh + check-spec-sync.py + run-acceptance-cases.sh) |
+| 核心脚本 | 8 个 Python/bash 脚本 (sync-log.py + policy-organize.py + docx-formatter.py + docx-validate.sh + check-spec-sync.py + run-acceptance-cases.sh + md-quality.py + rule_audit.py) ＋ check_firstagenda.py 取证脚本 |
 | Agent 定义 | 2 个 Agent (docx-formatter + framework-sync) |
-| 技能包 | 8 个自研 skill（6 方法论：chinese-official-drafting / literature-abstraction / proofread-chinese / seek-truth / persona-evolution / vault-compact；2 工作流：docx-gongwen-formatter / framework-sync） |
-| 规范文件 | 16 个 Markdown 规范文件（含写作七范式/画像/健康检查/回归验收） |
-| 工作指引 | CLAUDE.md (~680行) |
+| 技能包 | 9 个自研 skill（7 方法论：chinese-official-drafting / literature-abstraction / proofread-chinese / seek-truth / persona-evolution / vault-compact / doc2text；2 工作流：docx-gongwen-formatter / framework-sync） |
+| 规范文件 | 17 个 Markdown 规范文件（含写作七范式/画像/健康检查/回归验收/写作硬软分级） |
+| 工作指引 | CLAUDE.md (~710行) |
 | 提取方法 | 3 种基础方法 + 1 种对比模式 + 写作体系（七范式×画像）+ 检索三通道 |
 | 触发词 | 18 个触发词组，覆盖摄入/检索/健康检查/写作/同步等工作流 |
 | 标签体系 | 13 一级标签 + 122 二级标签（v4.7 模板，可替换） |
@@ -631,6 +652,19 @@ MIT License. 自由使用，自由修改。
 ---
 
 ## Changelog
+
+### v7.0 (2026-12-10)
+
+- 🆕 **写作硬软分级**: 新增 `schema/8.writing-freedom.md` v1.1 —— 写作规则分级唯一权威：硬闸门只含**数据／政治／来源／交付**，**结构／标题／句式／修辞／篇幅**属创作自由（默认不判错）；四级信号（`HARD LIMIT`／`CRITICAL`／`IMPORTANT`／`GUIDELINE`）+ 规则日落机制
+- 🆕 **规则单一真相源**: CLAUDE.md §〇 增「规则放置与单一真相源」`CRITICAL` —— 一条规则只写一处，其余只写指针；严重度在 `schema/8`、体裁骨架在 `schema/4x`、执行动作在 skills、工具判据在脚本
+- 🆕 **规则审计脚本**: `claude/rule_audit.py` —— 扫描规则硬软误标与重复表述，配合 `schema/8` 使用
+- 🆕 **md 质量闸门**: `claude/md-quality.py` —— 五级信号审计（PUA／控制符／零宽／HTML／base64／版式疑点）+ 机械清洗 + PDF 派生件重排 + A/B/C/D 入库分级；CLAUDE.md 新增 **Step 2-D** 闸门（A/B 入库、C 仅作背景、D 拒收），变换记入 ledger
+- 🆕 **政策解读先行**: `schema/3` 升 v4.2 —— 政策学习法加前置第 0 步：有官方解读件（答记者问／政策解读／发布会实录）时先读解读提取六项基本点，再回正本核"意思、程度、数量"，引语与正本分标出处
+- 📝 **CLAUDE.md 升 v7.1**（自 v6.8 跨越）：触发词表重排（撰写推文／画像刷新／改稿反哺／测 AI 味／读取 PDF 与 Word）；L1 增「数据无源即废」「习近平总书记全称」；§四-C 原文保护作用域内联；§九-A docx 导出强制流程；§六 强制前置读取表补 md 质量闸门与技能入口
+- 📝 **写作范式库版本同步**: `4` v2.3（句长呼吸感、硬软分级指针）、`4a` v2.1（结构不设固定骨架、三道前置闸门、党委书记视角四条铁律、段首去 AI 味）、`4b` v1.4、`4c` v0.3、`4d` v1.2、`4e`/`4f` v1.1、`4g` v1.3、`5` v2.0（画像三层：基本信息／主要关切／管理思维，画像不规定格式）、`6` v1.7、`7` v1.3；`0.index` v3.7
+- 📝 **技能层同步**: `docx-gongwen-formatter`／`proofread-chinese`／`vault-compact`／`persona-evolution`／`doc2text` 更新；`chinese-official-drafting` 按 LG 许可继续截断导出（文种结构参数／参数卡／check_params 不导出）
+- 🔒 **画像脱敏**: `schema/4`、`4a`、`4b`、`4d`、`5`、`6` 与 CLAUDE.md 中内部人物姓名改为"党委书记画像／校长画像"角色指代；`schema/5` 模板范本改为"内部示例不公开"；内部讲话稿篇目链接改为泛指表述
+- 📝 README 架构图／目录树／能力矩阵／项目统计同步（规范文件 16 → 17，技能 8 → 9，核心脚本 6 → 8）
 
 ### v6.11 (2026-11-29)
 
