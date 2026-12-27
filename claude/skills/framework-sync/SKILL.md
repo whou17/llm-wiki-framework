@@ -131,28 +131,14 @@ version: 1.0.0
 - **不导出**与个人库强绑定的技能：`gongzhonghao-tuiwen`（作者个人写作 DNA 与内部篇目语料）、`qlnu-news-archive`（特定机构新闻归档与内部人员名册）。
 - **禁止导出** Anthropic 官方/第三方 skill：`docx`/`pdf`（含 Proprietary LICENSE.txt，明文禁止 extract/reproduce/distribute）、`defuddle`/`excalidraw-diagram`/`mermaid-visualizer`/`obsidian-canvas-creator`（Claude 环境内置工具，同受服务条款约束）。
 
-#### Step 3-C-1：`chinese-official-drafting` 例外——LG 借鉴部分不导出 `HARD LIMIT`
+#### Step 3-C-1：`chinese-official-drafting` 的 LG 内容已清理（2026-12-16）
 
-> **缘由**：该 skill 于 2026-09-16 吸收了第三方开源项目 **lieflat-gongwen** 的语料统计成果（基于 102 万字真实公文的全量参数 + 结构自检脚本）。LG 许可为 **PolyForm Noncommercial 1.0.0**，仅限个人非商业使用且**不得二次分发**；本框架仓库（`whou17/llm-wiki-framework`）是公开仓库，导出即构成分发。因此该 skill **禁止整目录 `cp -R`**，须按下表剔除 LG 承载内容后再写入。
+> **现状**：该 skill 原吸收的第三方 **lieflat-gongwen** 语料参数（`参数卡.md`、`scripts/check_params.py`）及 SKILL 的「文种结构参数」节已于 2026-12-16 随写作工作流去结构化整体删除；现该 skill 为纯自研，可整目录导出。PolyForm Noncommercial 1.0.0 的许可闸门仍然有效：若未来重新引入任何 LG 内容，仍不得导出。
 
-| 路径 | 导出动作 |
-|------|---------|
-| `参数卡.md` | **整个文件不导出**（全文为 LG 语料统计参数） |
-| `scripts/check_params.py` | **整个文件不导出**（LG 结构自检脚本） |
-| `scripts/` 目录 | 若目录内仅含上述脚本，则整个目录不导出 |
-| `SKILL.md` | **截断导出**：删除 `## 文种结构参数（GUIDELINE 参考，不作硬闸门）` 一节**及其后全部内容**（该节起至文件末尾），仅导出该节之前的章节 |
-
-**SKILL.md 截断边界**：以二级标题 `## 文种结构参数` 为起点，删至文件末尾。被删子节包括「文种判族路由（前置）」「语料指纹表」「标题与收尾」「自检工作流」「与本 skill 既有"用户风格偏好"的关系」「占位符体系」。截断后若正文仍有指向 `参数卡.md` 或 `scripts/check_params.py` 的交叉引用，一并删除或改写为泛指表述。
-> 节名或行号随源文件变动，**以标题文本定位，不用固定行号**；截断后用下方自检确认无 LG 残留。
-
-**导出后自检**（写完后、push 前立即运行）：
+**导出后自检**（写完后、push 前立即运行，确认无 LG 残留）：
 
 ```bash
 cd llm-wiki-framework/
-test -e claude/skills/chinese-official-drafting/参数卡.md \
-  && echo "⚠ 参数卡.md 被导出，违反 LG 许可" || echo "✅ 参数卡未导出"
-test -e claude/skills/chinese-official-drafting/scripts/check_params.py \
-  && echo "⚠ check_params.py 被导出，违反 LG 许可" || echo "✅ 自检脚本未导出"
 grep -rn "lieflat\|LG 参数\|参数卡\|check_params\|文种结构" claude/skills/chinese-official-drafting/ \
   && echo "⚠ 残留 LG 引用，须清理后再 push" || echo "✅ 无 LG 残留"
 ```
@@ -222,7 +208,7 @@ git status
 
 **敏感信息闸门（push 前必查）**:
 
-先读取 vault 源文件画像库（`schema/4.writing-guide.md` §四、`schema/5.persona-guide.md` §六）中书记/校长等内部人物的**具名清单**，逐个在导出树检查：
+先读取 vault 源文件画像库（`schema/4.writing-guide.md` §五、`schema/5.persona-guide.md` §六）中书记/校长等内部人物的**具名清单**，逐个在导出树检查：
 
 ```bash
 cd llm-wiki-framework/
@@ -240,7 +226,7 @@ grep -rn "<具名内部人物1>\|<具名内部人物2>" --include="*.md" claude/
 ```bash
 cd llm-wiki-framework/
 ls claude/skills/chinese-official-drafting/ 2>/dev/null
-grep -rln "lieflat\|参数卡\|check_params\|文种结构硬约束" claude/skills/ 2>/dev/null \
+grep -rln "lieflat\|参数卡\|check_params\|文种结构" claude/skills/ 2>/dev/null \
   | grep -v "framework-sync/SKILL.md" | grep -v "agents/framework-sync.md" \
   && echo "⚠ 导出树含 LG 内容，禁止 push，回 Step 3-C-1 剔除" \
   || echo "✅ 无 LG 残留（framework-sync 自身说明性提及已排除）"
@@ -264,5 +250,5 @@ git push origin main
 - ❌ 导出包含敏感信息的内容（如具体学校数据、人员姓名）
 - ❌ 导出内部人物画像（书记/校长等**姓名与画像内容**，公共文档仅角色指代）
 - ❌ 导出 Anthropic 官方/第三方 skill（docx/pdf 含 Proprietary LICENSE；defuddle/excalidraw-diagram/mermaid-visualizer/obsidian-canvas-creator 亦不外发）
-- ❌ 导出 LG（lieflat-gongwen）借鉴内容：`参数卡.md`、`scripts/check_params.py`、`SKILL.md` 的「文种结构硬约束」章节及其后全部内容——PolyForm Noncommercial 1.0.0 禁止二次分发（见 Step 3-C-1）
+- ❌ 导出任何 LG（lieflat-gongwen）借鉴内容（原参数卡/check_params.py/文种结构参数节已删；未来若重新引入仍禁止导出）——PolyForm Noncommercial 1.0.0 禁止二次分发（见 Step 3-C-1）
 - ❌ 导出 `.dsh/`（本机软链，非框架内容）

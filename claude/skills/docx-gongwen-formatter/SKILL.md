@@ -231,3 +231,42 @@ python3 .claude/skills/docx/scripts/office/unpack.py <output.docx> Aboard/unpack
 - `.claude/scripts/docx-formatter.py` 第 37 行 `AUTHOR = "Claude"` 会写进修订标记的
   `w:author`，Word 审阅窗格里显示为「Claude 插入/删除」。如需改为 DSH 或本人姓名，
   改该常量即可（属脚本改动，本技能不擅自修改）。
+
+---
+
+## 附录：Markdown 导出 docx 强制检验流程（原 CLAUDE.md §九-A）`CRITICAL`
+
+> 行间距（固定值 vs 多倍行距）、引号（全角 vs 半角）与加粗前后残留空格是历史高频错误，每次从 `.md` 导出 `.docx` 必须按以下三步检验。
+
+### 1. 导出前 — 源文件引号检查
+
+```bash
+python3 -c "
+with open('FILE.md') as f: t = f.read()
+l = t.count('“'); r = t.count('”'); a = t.count('\"')
+assert l == r, f'不配对: {l} vs {r}'
+assert a == 0, f'{a} 处 ASCII 半角引号，必须先修复'
+print(f'OK: {l} 对全角引号')
+"
+```
+
+### 2. 生成 — docx-js / python-docx 代码规范
+
+- 每个 paragraph 的 `spacing` 必须同时包含 `line: 560` 和 `lineRule: LineRuleType.EXACT`（统一用 `SPACING` 常量，不零散定义）。
+- `TextRun` 中的中文引号直接使用 Unicode 字面量 `“”`，不拼接字符串。
+- **加粗片段前后不得残留空白**：转换前先 `re.sub(r"\*\*[ \t　]+", "**", text)` 与 `re.sub(r"[ \t　]+\*\*", "**", text)` 清除紧贴 `**` 的空白，防止切分 run 后在 Word 中出现粗体字空隙。
+
+### 3. 导出后 — docx XML 复检
+
+```bash
+python3 .claude/skills/docx/scripts/office/unpack.py output.docx /tmp/check/
+echo "行间距: $(grep -c 'w:lineRule=\"exact\"' /tmp/check/word/document.xml) 段"
+echo "全角左引号: $(grep -c '&#x201C;' /tmp/check/word/document.xml)"
+echo "全角右引号: $(grep -c '&#x201D;' /tmp/check/word/document.xml)"
+echo "半角引号: $(grep -c '&quot;' /tmp/check/word/document.xml) ← 必须为 0"
+python3 -c "
+from docx import Document
+d=Document('output.docx')
+bad=[r.text for p in d.paragraphs for r in p.runs if r.text and (r.text[0] in ' \t　' or r.text[-1] in ' \t　')]
+print('run 首尾残留空白:', len(bad), bad[:5] if bad else '')"
+```

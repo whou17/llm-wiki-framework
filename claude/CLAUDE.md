@@ -4,14 +4,14 @@ description: 齐鲁师范学院知识库运营核心规则 — Fable 5 启发重
 tags:
   - "#学校基本情况"
   - "#办学基本信息"
-last-updated: 2026-11-04
+last-updated: 2026-12-20
 type: master-guide
-version: v6.9
+version: v7.3
 ---
 
 # LLM Wiki 总控工作指引
 
-**版本**: v7.1 (2026-12-10)
+**版本**: v7.3 (2026-12-20)
 **目标**: 精准触发、分层执行、自检驱动
 
 ---
@@ -38,7 +38,7 @@ version: v6.9
 
 - `HARD LIMIT` ❌ 捏造不在 `schema/2.tag-index.md` 中的标签
 - `HARD LIMIT` ❌ "幻想"（捏造不在原文中的表述）
-- `HARD LIMIT` ❌ 写作/摄入中引用 source 与知识库中**不存在的具体数据**（数字、百分比、人名、头衔、成果等）——无源数据即"幻想"的一种形态，宁用定性表述或替换为有源数据
+- `HARD LIMIT` ❌ 写作/摄入中引用 source、知识库原文与权威网络渠道中均**不存在的具体数据**（数字、百分比、人名、头衔、成果等）——无源数据即"幻想"的一种形态，宁用定性表述或替换为有源数据
 - `HARD LIMIT` ❌ 用"更新 source 列表"替代"内容入库"
 - `HARD LIMIT` ❌ 简化政策表述（制度定位句式必须原文照录）
 - `HARD LIMIT` ❌ 删除 source 原文所载内容（本约束针对**摄入动作**，不约束 wiki 页面后续重写；页面重写允许同源去重、内容迁移、无源内容归档，但不得丢失任何 source 承载的信息。作用域界定见 §四-C）
@@ -64,8 +64,8 @@ version: v6.9
 
 > **一条规则只写一处，其他地方只写指针。**
 
-1. **分级**：管数据、政治、来源、交付 → HARD；管结构、标题、句式、修辞、篇幅 → GUIDELINE（默认，不判错）。完整清单见 [[8.writing-freedom|schema/8]]，此处不复制。
-2. **放置**：严重度在 `schema/8`；体裁骨架在 `schema/4x`；执行动作在 `.claude/skills/*/SKILL.md`；工具判据在脚本。不得跨层复制同一判据。
+1. **分级**：写作只受底线约束（数据与事实可溯源、引文纪律、政治规范、交付/受众边界），**结构、标题、句式、修辞、篇幅一律不作要求**。完整清单见 [[8.writing-freedom|schema/8]]，此处不复制。
+2. **放置**：通用底线在 `schema/8`（引文细则在 §九）；体裁特有底线与外部要求在 `schema/4x` 体裁边界卡；内容质量参考在 `schema/4`；执行动作在 `.claude/skills/*/SKILL.md`；工具判据在脚本。不得跨层复制同一判据。
 3. **改一处**：判据变更只改权威处，其余文件改链接。发现两处各写一套时，保留最权威一处，另一处改为指针。
 4. **审计**：大改后跑 `python3 .claude/rule_audit.py` 查误标；重复表述按 `schema/8` 人工对照。
 
@@ -104,26 +104,28 @@ version: v6.9
 | "同步检测" | `python3 .claude/sync-log.py` | 检测raw/新增/删除/空壳文件 |
 | "学习新增" | → 执行 Knowledge-IN 流程 | 摄入新文章 |
 | "查/调取/关于" | → 执行 Knowledge-OUT 流程 | 调取已有知识 |
-| "健康检查" | → 执行 Knowledge-LINT 流程 | 矛盾/时效/孤立/缺口检测 |
+| "健康检查" | `python3 .claude/scripts/vault_check.py` → Knowledge-LINT 流程 | 先跑统一机械门禁，再按 `schema/6` 执行 L0–L4 |
+| "索引同步"/"重建索引" | `python3 .claude/scripts/rebuild_index.py --apply` | 实盘重算 `wiki/index.md` 统计、补录漏登页并检断链 |
+| "语义检索"/"刷新Miyo索引" | `.claude/skills/miyo-search/miyo-search.sh` | 直连本机 `~/.miyo/bin/miyo`（默认隔离 `schema/`/`copilot/`/`llm-wiki-framework/` 污染；支持 `--wiki`/`--raw`/`--variant`/`--rescan`/`--parse`） |
 | "制度梳理" | `python3 .claude/policy-organize.py` | 制度文件分类、去重、重命名 |
 | "md质检"/"制度文件清洗"/"清洗md" | `python3 .claude/md-quality.py` | 审计/机械清洗/PDF重排/入库闸门；A/B 可入库，C 仅作背景，D 拒收 |
 | "齐鲁师范学院"入库 | → 追加到 [[机构-齐鲁师范学院]] | 实体丰富 |
 | "调整格式"/"docx格式"/"标准格式" | → 执行 docx-gongwen-formatter skill（`.claude/skills/docx-gongwen-formatter/`；源定义同 `.claude/agents/docx-formatter.md`）(macOS) | docx公文格式调整+修订。云服务器(Hermes)直接用 pandoc 双向转换 |
 | "框架同步"/"汇总上传"/"同步框架" | → 执行 framework-sync skill（`.claude/skills/framework-sync/`；源定义同 `.claude/agents/framework-sync.md`） | 工作流汇总→llm-wiki-framework→GitHub；含画像脱敏闸门 + LG 许可闸门 |
-| "撰写评论"/"评论撰写"/"写评论" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4b范式×画像组合（默认作者，可指定）→研究立意→按论点展开→人民论坛投稿上限 1400 字→存synthesis |
-| "撰写第一议题"/"写表态发言" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4a范式×画像组合（默认党委书记画像，可指定）→先定核心判断，结构由内容决定（不固定三段式/第一第二）→存synthesis。简短表态发言走4a范式；成体系公文/讲话稿/学习计划走 chinese-official-drafting skill |
-| "撰写立项申请书"/"科研立项书" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4c范式（`schema/4c.pattern-立项申请书.md`）→A/B两表（评审格式）、匿名规则→存synthesis |
-| "撰写X，以Y的视角切入" | → 执行写作总流程（`schema/4.writing-guide.md` §一） | 4x范式 + Y画像（画像不锁定体裁、不规定格式，见`schema/5.persona-guide.md`） |
-| "撰写报告"/"写工作总结"/"写自查报告" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4d范式（`schema/4d.pattern-报告撰写.md`）→部门主体、成效与不足并写→数据底稿随稿→存synthesis |
-| "撰写书稿"/"写章节"/"改书稿" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4e范式（`schema/4e.pattern-书稿撰写.md`）→两阶段流程（框架构思、文风修订）→存synthesis |
-| "形势研判"/"对比分析"/"机遇挑战研判" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4f范式（`schema/4f.pattern-形势研判.md`）→事实底座表先行、事实与判断分离、结论落三档→存synthesis |
-| "撰写推文"/"撰写随笔"/"写公众号"/"改写成推文"/"写政策寻迹"/"写随笔两三言"/"写随笔"/"推文选题"/"推文审校"/"推文去AI味" | → 执行 gongzhonghao-tuiwen skill（`.claude/skills/gongzhonghao-tuiwen/`） | 三段工作流：立意（锁立足点→用好本库素材→政策热点四问→抠观点八动作→学界语言收口）→搭骨（五套骨架变体＋解剖四型＋反套路闸门）→落笔（引用表达轮换＋逻辑腔清除＋语言DNA二十一条）；收稿前过数据核验硬闸门。体裁范式见 `schema/4g.pattern-媒体推文.md`（v1.3，篇幅不设区间）。**"撰写推文""撰写随笔"类措辞即启动本技能**（2026-10-12 用户明确约定，不必等用户点明板块） |
-| 任何人物修改稿/讲话摄入 | → 素材留档（`schema/4.writing-guide.md` §五-A + `schema/5.persona-guide.md`） | 对比增删改→语言样本/素材档案留档→联动对应范式；**不自动改画像**，画像仅在用户明确"更新XX画像"时刷新 |
+| "撰写评论"/"评论撰写"/"写评论"/"写一篇评论" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4b 体裁边界卡（`schema/4b.pattern-people-forum.md`）＋画像组合（默认作者，可指定）→检索取证→自主成文→底线审校→存 synthesis；栏目投稿上限 1400 字 |
+| "撰写第一议题"/"写表态发言" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4a 体裁边界卡（`schema/4a.pattern-first-agenda.md`）＋画像组合（默认党委书记画像，可指定）→检索取证→自主成文（结构语言由内容决定，无固定段式）→底线审校→存 synthesis。简短表态发言走 4a；成体系公文/讲话稿/学习计划走 chinese-official-drafting skill |
+| "撰写立项申请书"/"科研立项书" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4c 体裁边界卡（`schema/4c.pattern-立项申请书.md`）→A/B 表外部格式、匿名底线→存 synthesis |
+| "撰写X，以Y的视角切入" | → 执行写作总流程（`schema/4.writing-guide.md` §一） | 4x 体裁边界卡 + Y 画像（画像不锁定体裁、不规定格式，见 `schema/5.persona-guide.md`） |
+| "撰写报告"/"写工作总结"/"写自查报告" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4d 体裁边界卡（`schema/4d.pattern-报告撰写.md`）→部门主体、数据来源、呈报格式→存 synthesis |
+| "撰写书稿"/"写章节"/"改书稿" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4e 体裁边界卡（`schema/4e.pattern-书稿撰写.md`）→引用与真实性底线；结构语言自由→存 synthesis |
+| "形势研判"/"对比分析"/"机遇挑战研判" | → 执行写作总流程（`schema/4.writing-guide.md`） | 4f 体裁边界卡（`schema/4f.pattern-形势研判.md`）→数据口径来源、事实与预测分离；结构语言自由→存 synthesis |
+| "撰写推文"/"撰写随笔"/"写公众号"/"改写成推文"/"写政策寻迹"/"写随笔两三言"/"写随笔"/"推文选题"/"推文审校"/"推文去AI味"/"对外发布稿" | → 执行 gongzhonghao-tuiwen skill（`.claude/skills/gongzhonghao-tuiwen/`） | 技能做素材检索、事实核验、按 4g 边界自主成文与交付动作；公开稿边界见 `schema/4g.pattern-媒体推文.md`（五条硬边界）；结构与语言不作要求。**"撰写推文""撰写随笔"类措辞即启动本技能**（2026-10-12 用户明确约定，不必等用户点明板块） |
+| 任何人物修改稿/讲话摄入 | → 素材留档（`schema/4.writing-guide.md` §六 + `schema/5.persona-guide.md`） | 对比增删改→语言样本/素材档案留档；**不自动改画像**，画像仅在用户明确"更新XX画像"时刷新 |
 | "更新XX画像"/"画像精炼" | → 执行 persona-evolution skill（`.claude/skills/persona-evolution/`） | 手动刷新"基本信息／主要关切／管理思维"三层；只在用户明确指令时运行，不采周新闻、不建时间轴、不自动更新 |
-| 新体裁材料入库（如"科研立项书"） | → 执行范式新建闭环（`schema/4.writing-guide.md` §五-B） | 提炼共性→新建schema/4x范式页→路由表加一行 |
+| 新体裁材料入库（如"科研立项书"） | → 执行体裁边界卡新建闭环（`schema/4.writing-guide.md` §六） | 只提炼外部要求与体裁特有底线→新建 schema/4x 体裁边界卡→路由表加一行（不提炼结构模板/语言风格） |
 | "举一反三"/"文献抽象提炼"/"通读文献丰富" | → 执行 literature-abstraction skill（`.claude/skills/literature-abstraction/`） | 契合点识别→核心问题抽象→思路启发→内容维度拓展→原创表达；把文献问题域转化为研究建构，研究内容板块不直接引用（引用留研究现状） |
-| "改稿反哺"/"我改了稿子"/"提取改稿痕迹" | → gongzhonghao-tuiwen 改稿反哺闭环（技能文末） | edit_feedback.py 提取→人工归类→[[推文改稿痕迹台账]]→满3次或30天汇总反哺语言DNA（画像不自动改，仅用户指令时刷新）；仅交回改稿时触发 |
-| "测AI味"/"AIGC判定"/"这篇AI味重不重" | → gongzhonghao-tuiwen `scripts/aigc_detect.py` | 五组信号取证＋参考档位，脚本只取证不裁决；判定规范见 references/05 |
+| "改稿反哺"/"我改了稿子"/"提取改稿痕迹" | → gongzhonghao-tuiwen 改稿反哺闭环（技能文末） | edit_feedback.py 提取→人工归类→[[推文改稿痕迹台账]] 归档；只作资料留档，不再产出语言/结构规则；画像不自动改，仅用户指令时刷新 |
+| "测AI味"/"AIGC判定"/"这篇AI味重不重" | → 可选工具 `gongzhonghao-tuiwen/scripts/aigc_detect.py` | 仅作参考取证，非工作流步骤、不作交付判据 |
 | "读取PDF"/"读取Word"/"读长文档"/"提取文档内容" | → 执行 doc2text skill（`.claude/skills/doc2text/`） | 硬规则：任何 .pdf/.docx 原件禁止直接 Read（当前接入点不支持 messages.content.type=document，直接 Read 被服务端拒收）；先经 `scripts/doc2text.py` 转纯文本，再以 text 块读取；Knowledge-IN Step 2-A 格式转换主用此脚本，扫描件走 Step 2-C OCR |
 
 ---
@@ -368,7 +370,7 @@ version: v6.9
 ```
 [L1] 工作流资产静态一致性：画像状态三方对齐（schema/4↔schema/5↔人物页）/ 范式库完整性 / 触发映射同步 / tag-proposal 提案积压
 [L2] 画像质量：三层完整性（基本信息/主要关切/管理思维）/ 素材档案链接 / 时效性（不自动提示更新）/ 画像-源材料一致性
-[L3] 写作产出一致性：范式-产出一致（体裁与内容逻辑，不以固定段式为判据）/ 画像-产出一致（立意与主要关切、管理思维相符，不以"像他某篇讲话结构"为判据）/ 素材留档审计（讲话/修改稿是否留档而非自动改画像）/ 硬软分层审计（HARD 只含数据/政治/来源/交付；风格项按 schema/8）
+[L3] 写作产出一致性：体裁与内容逻辑相符（不以固定段式、标题层级、语言风格为判据）/ 画像-产出一致（立意与主要关切、管理思维相符，不以"像他某篇讲话结构"为判据）/ 素材留档审计（讲话/修改稿是否留档而非自动改画像）/ 底线审计（HARD 只含数据/政治/来源/交付/受众边界；结构与语言不作要求）
 [L4] 元数据导航：统计信息对齐 / 索引断链检测 / 工作流文件可发现性 / 页面规模监控（>300行）
 ```
 
@@ -391,7 +393,7 @@ version: v6.9
 🔴 L1-HARD LIMIT  ❌ 用画像规定材料格式（画像只提供立意/关切/思维；结构、段式、领起词由内容与体裁决定）
 ```
 
-> **风格默认（GUIDELINE，不判错）**：结构、标题、句式、修辞、篇幅、个人语言偏好等按 [[8.writing-freedom|schema/8]] 处理；用户点名"这篇要严"时，相关项临时升为 HARD。
+> **写法自由**：结构、标题、句式、修辞、篇幅、个人语言偏好一律不作要求（见 [[8.writing-freedom|schema/8]]）；用户当次点名提出的写法只对当次生效。
 
 ---
 
@@ -521,11 +523,11 @@ version: v6.9
 |-------------|-------------|------|
 | 使用任何标签 | `schema/2.tag-index.md` | 标签必须来自注册表，禁止凭记忆 |
 | 执行摄入（提取+存储） | `schema/3.structured-learning.md` | 提取方法和存储策略的完整规范 |
-| 执行写作任务（评论/第一议题等） | `schema/4.writing-guide.md` | 触发映射→范式页→执行流程→审校清单 |
-| 撰写/审校公众号推文 | `.claude/skills/gongzhonghao-tuiwen/SKILL.md` ＋ `schema/4g.pattern-媒体推文.md` | 技能管执行动作（立意/搭骨/落笔），范式页管体裁骨架与公开稿边界；含数据核验硬闸门 |
-| 写作中调取素材 / 检索知识库 | `schema/4.writing-guide.md` §二-A | 检索三通道分工、六要素、按产出类型分级调用（Step 4 展开） |
-| 跑回归验收 / 判断某批调整是否劣化 | `schema/7.acceptance-cases.md` | 六类产出 18 题固定问句与判定细则 |
-| 判断一条写作规则是硬还是软 / 审校风格问题 | `schema/8.writing-freedom.md` | 硬闸门与创作自由分级、四级信号、规则日落 |
+| 执行写作任务（评论/第一议题等） | `schema/4.writing-guide.md` + 对应 `schema/4x` 体裁边界卡 | 触发映射→检索取证→自主成文→底线审校→归档交付 |
+| 撰写/审校公众号推文 | `.claude/skills/gongzhonghao-tuiwen/SKILL.md` ＋ `schema/4g.pattern-媒体推文.md` | 技能只做检索、核实与交付动作；4g 卡管公开稿边界五条；结构与语言不作要求 |
+| 写作中调取素材 / 检索知识库 | `schema/4.writing-guide.md` §二-A | 检索三通道分工、权威网络核实路径、六要素、按产出类型分级调用 |
+| 跑回归验收 / 判断某批调整是否劣化 | `schema/7.acceptance-cases.md` | 六类产出固定问句与判定细则；结构差异不作劣化 |
+| 判断一条写作要求是否底线 | `schema/8.writing-freedom.md` | 写作底线与写法自由唯一权威；准入判据 |
 | 页面重写 / 内容迁移前确认可做什么 | 本文件 §四-C | 原文保护硬限制的作用域界定（允许同源去重、内容迁移、无源归档） |
 | 写入 wiki 页面 | 目标 wiki 文件（Read 最新内容） | 避免覆盖已有内容、避免重复写入 |
 | 查看 frontmatter 规范 | `schema/1.frontmatter-spec.md` | YAML 格式标准 |
@@ -543,54 +545,9 @@ version: v6.9
 
 ## 九-A、docx 导出强制流程 `CRITICAL`
 
-> 行间距（固定值 vs 多倍行距）和引号（全角 vs 半角）是历史高频错误，反复踩坑。每次导出 docx 必须执行以下流程，不可跳过。
-
-### Step 1：导出前 — 源文件引号检查
-
-```bash
-# 检查源 .md 文件中所有引号是否已是中文全角
-python3 -c "
-with open('FILE.md') as f: t = f.read()
-l = t.count('\"')   # "
-r = t.count('\"')   # "
-a = t.count('\"')   # ASCII
-assert l == r, f'不配对: {l} vs {r}'
-assert a == 0, f'{a} 处 ASCII 半角引号，必须先修复'
-print(f'OK: {l} 对全角引号')
-"
-```
-
-### Step 2：生成 — docx-js 代码规范
-
-- 每个 paragraph 的 `spacing` 必须同时包含 `line: 560` 和 `lineRule: LineRuleType.EXACT`
-- 统一使用一个 `SPACING` 常量，不零散定义
-- `TextRun` 中的中文引号直接使用 Unicode 字面量 `""`，不拼接字符串
-- **加粗片段前后不得残留空白**：源文件里 `**观点句。** 后面正文` 的写法，闭合 `**` 后会带一个空格，切分成 run 后 Word 会渲染成粗体字后一个明显空隙。转换时须先清除紧贴 `**` 的前后空白（含全角空格），再切分 run
-
-### Step 3：导出后 — docx XML 检查
-
-```bash
-python3 .claude/skills/docx/scripts/office/unpack.py output.docx /tmp/check/
-echo "行间距: $(grep -c 'w:lineRule=\"exact\"' /tmp/check/word/document.xml) 段"
-echo "全角左引号: $(grep -c '&#x201C;' /tmp/check/word/document.xml)"
-echo "全角右引号: $(grep -c '&#x201D;' /tmp/check/word/document.xml)"
-echo "半角引号: $(grep -c '&quot;' /tmp/check/word/document.xml) ← 必须为 0"
-# run 首尾残留空白（加粗后空格）检查
-python3 -c "
-from docx import Document
-d=Document('output.docx')
-bad=[r.text for p in d.paragraphs for r in p.runs if r.text and (r.text[0] in ' \t　' or r.text[-1] in ' \t　')]
-print('run 首尾残留空白:', len(bad), bad[:5] if bad else '')"
-```
-
-### 常见错误对照
-
-| 错误 | 原因 | 正确做法 |
-|------|------|---------|
-| 行距看起来比 28pt 宽 | `lineRule` 默认 `auto`（多倍行距）| 显式设 `lineRule: LineRuleType.EXACT` |
-| 引号是直的 `""` 不是弯的 `""` | 源文件用了 ASCII `"`（U+0022）| 源文件即使用全角 `""`（U+201C/U+201D）|
-| docx 中引号变成 `&quot;` | JS 字符串拼接导致 | TextRun 中直接写 `""` 字符，不拼接 |
-| **加粗字后有一个空隙** | 源文件 `**观点句。** 后文` 的 `**` 后带空格，切分 run 时归入下一段文字 | 转换前先 `re.sub(r"\*\*[ \t　]+", "**", text)` 与 `re.sub(r"[ \t　]+\*\*", "**", text)` 清除紧贴 `**` 的空白，导出后按 Step 3 复查 run 首尾空白 |
+> 完整导出前引号检查、docx-js/python-docx 固定行距（28pt `EXACT`）与加粗前后去空白规范、导出后 XML 复检命令已收敛至唯一归属：
+> **→ [`.claude/skills/docx-gongwen-formatter/SKILL.md`](.claude/skills/docx-gongwen-formatter/SKILL.md)「附录：Markdown 导出 docx 强制检验流程」**。
+> 每次从 `.md` 导出 `.docx` 前必先读取并执行该附录三步检查，不可跳过。
 
 ---
 
@@ -628,8 +585,7 @@ print('run 首尾残留空白:', len(bad), bad[:5] if bad else '')"
 - 超过时：拆分为子页面，主页面保留概述 + `[[子页面]]` 链接
 
 ### index.md 自动维护
-- 每次摄入后更新 index.md 的"更新时间"和统计数字
-- 每次新建/删除 wiki 页面后更新对应表格
+- 每次摄入或新建/删除页面后运行 `python3 .claude/scripts/rebuild_index.py --apply` 自动刷新统计与补录索引（不在头部堆叠历史流水，流水统一记入 `wiki/log.md`）
 
 ### source 去重 `IMPORTANT`
 - 摄入前检查目标页面的 source 列表
@@ -702,7 +658,7 @@ print('run 首尾残留空白:', len(bad), bad[:5] if bad else '')"
    ✅ **CORRECT**: 山东省在学校评价改革中推行"基础性指标+发展性指标+创新性指标"评价模式
    ❌ **INCORRECT**: 山东省在高校分类考核中推行该模式（原文语境为各级各类学校评价改革）
 
-6. **数据无源即废** `HARD LIMIT`：任何具体数据（数字、百分比、人名、头衔、成果）若在 source 与知识库中均无出处，一律不得写入。优先用定性表述（"各类导向的教师各得其所"）或替换为有源数据，绝不凭记忆补数字。
+6. **数据无源即废** `HARD LIMIT`：任何具体数据（数字、百分比、人名、头衔、成果）若在 `raw/` 原文、知识库原文页与权威网络渠道（政府/部委/厅局官网、政策原文、新华社/人民网等）均无出处，一律不得写入。`wiki/synthesis/` 一般成稿与摘要不作事实出处；周大事记条目自带来源 URL 可作校情条目出处。优先用定性表述或替换为有源数据，绝不凭记忆补数字。
 
 7. **领导人称谓用全称** `HARD LIMIT`（2026-09-16 用户明确要求）：提及习近平总书记一律写全称"习近平总书记"，**不得简称为"总书记"**，且全篇一致（不是"首见全称、后文简称"）。"以习近平同志为核心的党中央"等既有固定表述按原文照录，不改写；引语原文中含"总书记"字样的属原文照录，不动。
 

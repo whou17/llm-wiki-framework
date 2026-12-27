@@ -186,7 +186,7 @@ summary: 一句话概括本页检索价值，不超过 100 字符。
 ### 脚本可核验项
 
 ```bash
-cd "/Users/whou/Library/Mobile Documents/iCloud~md~obsidian/Documents/Clues"
+cd "<vault-root>"   # 你的知识库根目录
 python3 - <<'EOF'
 import pathlib, re
 W = pathlib.Path('wiki')

@@ -27,6 +27,8 @@ def get_actual_files():
         for f in filenames:
             if f.endswith('.md'):
                 rel_path = os.path.relpath(os.path.join(root, f), "raw")
+                if rel_path == "README.md":
+                    continue
                 files.add(rel_path)
     return files
 
